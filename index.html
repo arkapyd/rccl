@@ -376,7 +376,7 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 .rcard .rgo{margin-left:auto;padding-left:10px;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac-dim)}
 .rcard.rauto:hover .rgo{color:var(--gold)}
 .rcard.rauto .rm{display:flex;flex-wrap:wrap;align-items:baseline}
-.rcard .era{align-self:flex-start;margin-top:6px;font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze-lit);border:1px solid rgba(201,162,39,.4);padding:3px 7px 2px;border-radius:2px;transform:rotate(-1.5deg)}
+.rcard .era{align-self:flex-start;margin-top:6px;font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze-lit);border:1px solid rgba(201,162,39,.4);padding:3px 7px 2px;border-radius:2px}
 .rcard .rn{font-size:11.5px;color:var(--lilac);font-style:italic}
 .rcard details{margin-top:8px;border-top:1px solid var(--hair-soft);padding-top:7px}
 .rcard summary{cursor:pointer;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac-dim)}
@@ -461,7 +461,8 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 @media (max-width:860px){ .crgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:480px){ .crgrid{grid-template-columns:1fr} .crlines p > b:first-child{display:block} }
 /* The Nets */
-.tcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:960px){ .tcards{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:700px){ .tcards{grid-template-columns:1fr} }
 .cmp-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 16px}
 .cmp-side{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
@@ -504,6 +505,19 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 .rtab td.sp{width:100px}
 .mrec .mrating{display:block;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--lilac-dim)}
 .mrec .mrating b{font-family:'Teko',sans-serif;font-size:17px;font-weight:600;letter-spacing:.02em;color:var(--gold);margin-left:4px}
+/* player cards */
+.cardpick .chip{font-size:10px;padding:6px 10px}
+.cardstage{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,18px);margin:6px 0 14px}
+.cardstage canvas{display:block;width:min(340px,70vw);height:auto;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
+  animation:cardIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.cardflip{flex:0 0 auto;background:none;border:0;cursor:pointer;font-family:'Teko',sans-serif;font-size:44px;line-height:1;color:var(--lilac-dim);
+  padding:6px 8px;border-radius:2px;transition:color .16s ease,transform .16s ease}
+.cardflip:hover,.cardflip:focus-visible{color:var(--gold);transform:scale(1.15)}
+.cardacts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.cardacts .chip{font-size:10.5px;padding:8px 14px}
+.cardacts .chip[hidden]{display:none}
+.mhead .pcardbtn{margin-top:10px;font-size:10px;padding:6px 11px}
 /* results filter */
 .logfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 14px}
 .logfilter select,.cmp-side select{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;color:var(--lilac);
@@ -3542,7 +3556,8 @@ function renderModal(){
     '<div class="mhead">' +
       '<div><h3 class="mhandle" id="mHandle">' + esc(s.name) + '</h3>' +
       '<p class="mreal">' + esc(s.real) + (capOf(s.name) ? ' &middot; <span class="capno">RCCL cap ' + capOf(s.name) + '</span>' : '') +
-        ' &middot; ' + esc(all ? "Career" : c.name) + '</p></div>' +
+        ' &middot; ' + esc(all ? "Career" : c.name) + '</p>' +
+        (S.elo && S.elo.n[s.name] ? '<button class="chip pcardbtn" type="button" data-card="' + esc(s.name) + '">Player card &rsaquo;</button>' : '') + '</div>' +
       '<div class="mrec"><b>' + s.w + '&ndash;' + s.l + '</b><span>' + s.pcw.toFixed(2) + ' PCW' +
         (s.titles ? ' &middot; ' + s.titles + ' title' + (s.titles === 1 ? '' : 's') : '') + '</span>' +
         (S.elo && S.elo.n[s.name] ? '<span class="mrating" title="Elo-style rating, all-time">Rating <b>' +
@@ -3787,6 +3802,16 @@ document.addEventListener("keydown", function(ev){
 });
 $("modalX").onclick = closeModal;
 $("modalBody").addEventListener("click", onScopeClick);
+$("modalBody").addEventListener("click", function(ev){
+  var c = ev.target.closest("[data-card]");
+  if(c){ ev.preventDefault(); S.cardP = c.dataset.card; openTool("cards", c.dataset.card); return; }
+  if(ev.target.closest("[data-cardback]")){ ev.preventDefault(); openPlayer(S.cardBack); }
+});
+document.addEventListener("keydown", function(e){
+  if(S.openTool !== "cards" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  if(/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
+  e.preventDefault(); flipCard(e.key === "ArrowLeft" ? -1 : 1);
+});
 $("highsScope").addEventListener("click", onScopeClick);
 $("scrim").onclick  = closeModal;
 document.addEventListener("keydown", function(e){
@@ -5571,7 +5596,8 @@ function reviewFill(c){
 var TOOLS = [
   { key:"compare", name:"Compare" },
   { key:"match",   name:"Matchmaker" },
-  { key:"ratings", name:"Ratings" }
+  { key:"ratings", name:"Ratings" },
+  { key:"cards",   name:"Player cards" }
 ];
 function ratingRows(){
   if(!S.elo) return [];
@@ -5584,6 +5610,7 @@ function renderTools(){
   var face = {
     compare: { v:false, s:"Any two players, or two pairs, side by side: record, batting, bowling, rating and head to head." },
     match:   { v:false, s:"Tick who&rsquo;s around and get the freshest, fairest pairings for the next game, with each side&rsquo;s chance." },
+    cards:   { v:false, s:"A trading card for every player: rating, cap, signature stat and career numbers. Save it or share it as an image." },
     ratings: top ? { v: esc(realName(top.p)) + '<em class="sfx">' + Math.round(top.r).toLocaleString() + '</em>',
                      s:"Top of the ratings &middot; Elo-style, carried across cycles" }
                  : { v:null, s:"Ratings start with the first result." }
@@ -5597,8 +5624,8 @@ function renderTools(){
   }).join("");
   each(box, "[data-tool]", function(b){ b.onclick = function(){ openTool(b.dataset.tool); }; });
 }
-function openTool(key){
-  S.backTo = null; S.resetScroll = true; S.openHundreds = null;
+function openTool(key, back){
+  S.backTo = null; S.resetScroll = true; S.openHundreds = null; S.cardBack = back || null;
   S.openTool = key; S.openHighs = null; S.openPlayer = null; S.openTop = null; S.topFromPlayer = null;
   renderModal(); $("modalX").focus();
 }
@@ -5608,9 +5635,10 @@ function renderToolModal(key){
   $("modal").hidden = false;
   var mc = mmCycle();
   var html = '<div class="mhead"><div><h3 class="mhandle" id="mHandle">' + esc(meta.name) + '</h3>' +
-    '<p class="mreal">The Nets &middot; ' + esc(key === "match" ? (mc ? mc.name : "All-time") : scopeName()) + '</p></div></div>' +
-    (key === "match" ? "" : scopeChips()) +
-    (key === "compare" ? compareBody() : key === "match" ? matchBody() : ratingsBody()) +
+    '<p class="mreal">The Nets &middot; ' + esc(key === "match" ? (mc ? mc.name : "All-time") : key === "cards" ? "Career" : scopeName()) + '</p></div></div>' +
+    (key === "cards" && S.cardBack ? '<div class="backbar"><button class="chip" type="button" data-cardback="1">&lsaquo; ' + esc(realName(S.cardBack)) + '</button></div>' : '') +
+    (key === "match" || key === "cards" ? "" : scopeChips()) +
+    (key === "compare" ? compareBody() : key === "match" ? matchBody() : key === "cards" ? cardsBody() : ratingsBody()) +
     '<div class="hnav">' + TOOLS.map(function(t){
       return '<button class="chip' + (t.key === key ? " on" : "") + '" type="button" data-tool="' + t.key + '">' + esc(t.name) + '</button>';
     }).join("") + '</div>';
@@ -5633,6 +5661,7 @@ function renderToolModal(key){
   each(body, "[data-mmset]", function(b){
     b.onclick = function(){ S.mmPool = b.dataset.mmset === "none" ? [] : mmCyclePlayers().slice(); renderModal(); };
   });
+  if(key === "cards") bindCards(body);
   resetModalScroll();
 }
 
@@ -5864,6 +5893,251 @@ function ratingsBody(){
         '<td>' + x.n + '</td>' +
         '<td class="sp" data-v="' + (h[h.length - 1] - h[0]).toFixed(2) + '">' + spark(h, { lo:lo, hi:hi, mid:ELO_START, w:84, h:22 }) + '</td></tr>';
     }).join("") + '</tbody></table></div>';
+}
+
+/* ───────── player cards ─────────
+   A trading card per player, drawn on a canvas so the picture you see is
+   exactly the one you save or share. Career figures throughout (the duo
+   figures the rest of the page uses); the frame's metal follows the ratings:
+   gold for the top quarter, silver for the next third or so, bronze after. */
+var CARD_W = 500, CARD_H = 700, CARD_SCALE = 2;
+var CARD_METAL = {
+  gold:   { name:"Gold",   stops:["#FFF4B0", "#FFE463", "#C9A227", "#7E5F0E", "#FFE463"], ink:"#FFE463", soft:"rgba(255,228,99,.45)" },
+  silver: { name:"Silver", stops:["#FFFFFF", "#DCE1E8", "#9AA3B0", "#5B6370", "#E6EAF0"], ink:"#E6EAF0", soft:"rgba(220,225,232,.42)" },
+  bronze: { name:"Bronze", stops:["#FFD9A8", "#E3A15E", "#AA6B25", "#5E340C", "#F0C878"], ink:"#F0C878", soft:"rgba(240,200,120,.42)" }
+};
+function cardPlayers(){ return ratingRows().map(function(x){ return x.p; }); }
+function cardData(p){
+  var keep = S.statScope; S.statScope = "all";
+  try {
+    var who = cardPlayers(), n = who.length, rank = who.indexOf(p) + 1;
+    var gold = Math.max(1, Math.ceil(n * 0.25)), silver = Math.max(gold + 1, Math.ceil(n * 0.6));
+    var tier = rank <= gold ? "gold" : rank <= silver ? "silver" : "bronze";
+    var all = {}; who.forEach(function(q){ all[q] = statsFor(q); });
+    var s = all[p];
+    var counted = function(x){ return x.fifties.filter(function(f){ return f.counts; }); };
+    var best50 = counted(s).slice().sort(function(a, b){ return b.r - a.r || (a.b || 999) - (b.b || 999); })[0] || null;
+    // signature: the career measure this player ranks highest on among everyone
+    var defs = [
+      { n:"win rate",        v:function(x){ return x.m >= 3 ? x.pcw : null; }, f:function(v){ return v.toFixed(1) + " PCW"; } },
+      { n:"titles",          v:function(x){ return x.titles || null; }, f:String },
+      { n:"50+ scores",      v:function(x){ return counted(x).length || null; }, f:String },
+      { n:"hundreds",        v:function(x){ return counted(x).filter(function(f){ return f.r >= 100; }).length || null; }, f:String },
+      { n:"batting average", v:function(x){ return x.bat20.n >= 3 ? avg20(x.bat20) : null; }, f:function(v){ return Math.round(v) + " per 20 ov"; } },
+      { n:"bowling average", v:function(x){ return x.bowl20.n >= 3 ? avg20(x.bowl20) : null; }, f:function(v){ return Math.round(v) + " per 20 ov"; }, low:true },
+      { n:"wins",            v:function(x){ return x.w || null; }, f:String },
+      { n:"win streak",      v:function(x){ return x.bestStreak || null; }, f:function(v){ return v + " straight"; } },
+      { n:"highest 50+",     v:function(x){ var b = counted(x).map(function(f){ return f.r; }); return b.length ? Math.max.apply(null, b) : null; }, f:String },
+      { n:"rating",          v:function(x){ return eloOf(x.name); }, f:function(v){ return Math.round(v).toLocaleString(); } }
+    ];
+    var sig = null;
+    defs.forEach(function(d){
+      var mine = d.v(s); if(mine === null || mine === undefined) return;
+      var better = who.filter(function(q){ var v = d.v(all[q]); return q !== p && v !== null && v !== undefined && (d.low ? v < mine : v > mine); }).length;
+      var level = who.some(function(q){ var v = d.v(all[q]); return q !== p && v === mine; });
+      if(!sig || better + 1 < sig.rank) sig = { rank:better + 1, joint:level, text:d.n, val:d.f(mine) };
+    });
+    var cap = S.caps && S.caps[p], debutM = cap && S.byKey[cap.mk], debutC = debutM && cyc(debutM.c);
+    return {
+      p:p, name:realName(p), handle:p, cap:cap ? cap.cap : null, rank:rank, n:n, tier:tier,
+      rating:eloOf(p), peak:S.elo.peak[p] || ELO_START, s:s, best50:best50, sig:sig,
+      f50:counted(s).length, f100:counted(s).filter(function(f){ return f.r >= 100; }).length,
+      debut: debutC ? debutC.name + " · " + (debutM.isFinal ? "Final" : "#" + debutM.no) : ""
+    };
+  } finally { S.statScope = keep; }
+}
+// canvas helpers
+function cardRR(x, y, w, h, rad, c){
+  c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
+}
+// letter-spaced text, drawn a glyph at a time (canvas letterSpacing isn't everywhere yet)
+function cardSpaced(c, t, x, y, sp, align){
+  var w = 0, chars = String(t).split("");
+  chars.forEach(function(ch, i){ w += c.measureText(ch).width + (i < chars.length - 1 ? sp : 0); });
+  var at = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+  var keep = c.textAlign; c.textAlign = "left";
+  chars.forEach(function(ch){ c.fillText(ch, at, y); at += c.measureText(ch).width + sp; });
+  c.textAlign = keep;
+  return w;
+}
+// shrink a font until the text fits
+function cardFit(c, t, weight, size, family, maxW){
+  for(; size > 10; size -= 1){ c.font = weight + " " + size + "px " + family; if(c.measureText(t).width <= maxW) break; }
+  return size;
+}
+function cardMetal(c, m, x0, y0, x1, y1){
+  var g = c.createLinearGradient(x0, y0, x1, y1);
+  m.stops.forEach(function(col, i){ g.addColorStop(i / (m.stops.length - 1), col); });
+  return g;
+}
+// lettering: a top-lit sheen from the metal's bright end to its middle
+function cardInk(c, m, y0, y1){
+  var g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, m.stops[0]); g.addColorStop(.55, m.stops[1]); g.addColorStop(1, m.stops[2]);
+  return g;
+}
+function drawCard(cv, D){
+  var c = cv.getContext("2d"), W = CARD_W, H = CARD_H, M = CARD_METAL[D.tier];
+  var TEKO = "Teko, 'Arial Narrow', sans-serif", MAN = "Manrope, system-ui, sans-serif";
+  c.setTransform(CARD_SCALE, 0, 0, CARD_SCALE, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.textBaseline = "alphabetic";
+
+  // the metal frame, with a bright bevel
+  cardRR(0, 0, W, H, 26, c); c.fillStyle = cardMetal(c, M, 0, 0, W, H); c.fill();
+  cardRR(5, 5, W - 10, H - 10, 22, c); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1; c.stroke();
+
+  // the slate inside
+  c.save();
+  cardRR(12, 12, W - 24, H - 24, 18, c); c.clip();
+  var bg = c.createLinearGradient(0, 12, 0, H - 12);
+  bg.addColorStop(0, "#31363E"); bg.addColorStop(.35, "#22262C"); bg.addColorStop(.75, "#15181C"); bg.addColorStop(1, "#0C0E11");
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  var glow = c.createRadialGradient(W / 2, 150, 10, W / 2, 150, 300);
+  glow.addColorStop(0, "rgba(120,40,160,.42)"); glow.addColorStop(1, "rgba(48,0,66,0)");
+  c.fillStyle = glow; c.fillRect(0, 0, W, H);
+  c.strokeStyle = "rgba(255,255,255,.028)"; c.lineWidth = 1;
+  for(var k = -H; k < W; k += 7){ c.beginPath(); c.moveTo(k, 0); c.lineTo(k + H * 0.45, H); c.stroke(); }
+
+  // header: league and cap, rating
+  c.fillStyle = M.ink; c.font = "800 10px " + MAN; cardSpaced(c, "RCCL", 34, 46, 3.4);
+  c.fillStyle = "#FFFFFF"; c.font = "600 30px " + TEKO; c.fillText(D.cap ? "CAP " + D.cap : "UNCAPPED", 34, 76);
+  c.fillStyle = "rgba(228,210,240,.75)"; c.font = "800 9px " + MAN; cardSpaced(c, "RATING", W - 34, 46, 2.6, "right");
+  c.font = "700 46px " + TEKO; c.textAlign = "right";
+  c.fillStyle = cardInk(c, M, 44, 80); c.fillText(Math.round(D.rating).toLocaleString(), W - 34, 80);
+  c.textAlign = "left";
+
+  // the portrait panel: stumps, crease and a monogram
+  var px = 30, py = 96, pw = W - 60, ph = 248;
+  c.save();
+  cardRR(px, py, pw, ph, 12, c); c.clip();
+  var pg = c.createLinearGradient(0, py, 0, py + ph);
+  pg.addColorStop(0, "rgba(255,255,255,.06)"); pg.addColorStop(1, "rgba(0,0,0,.35)");
+  c.fillStyle = pg; c.fillRect(px, py, pw, ph);
+  c.fillStyle = "rgba(255,255,255,.045)";
+  [-26, 0, 26].forEach(function(dx){ c.fillRect(W / 2 + dx - 4, py + 50, 8, ph - 78); });
+  c.fillRect(W / 2 - 34, py + 44, 30, 5); c.fillRect(W / 2 + 4, py + 44, 30, 5);
+  c.fillRect(px + 20, py + ph - 30, pw - 40, 2);
+  var ini = D.name.split(/\s+/).filter(Boolean).map(function(w){ return w.charAt(0); }).join("").slice(0, 2).toUpperCase() || "?";
+  c.font = "700 200px " + TEKO; c.textAlign = "center";
+  c.fillStyle = cardInk(c, M, py + 40, py + ph - 52);
+  c.globalAlpha = .92; c.fillText(ini, W / 2, py + ph - 52); c.globalAlpha = 1;
+  c.textAlign = "left";
+  c.restore();
+  cardRR(px, py, pw, ph, 12, c); c.strokeStyle = M.soft; c.lineWidth = 1.2; c.stroke();
+
+  // name and handle
+  c.fillStyle = "#FFFFFF";
+  cardFit(c, D.name.toUpperCase(), "600", 58, TEKO, W - 68);
+  c.fillText(D.name.toUpperCase(), 34, 398);
+  c.fillStyle = "rgba(228,210,240,.8)"; c.font = "600 13px " + MAN; c.fillText(D.handle, 34, 420);
+
+  // signature stat
+  if(D.sig){
+    c.fillStyle = M.ink; c.font = "800 9px " + MAN; var lw = cardSpaced(c, "SIGNATURE", 34, 448, 2.4);
+    var st = (D.sig.joint ? "Joint " : "") + (D.sig.rank === 1 ? "No. 1" : ordinal(D.sig.rank)) + " for " + D.sig.text + " · " + D.sig.val;
+    c.fillStyle = "#FFFFFF"; cardFit(c, st, "700", 13.5, MAN, W - 68 - lw - 14); c.fillText(st, 34 + lw + 12, 448);
+  }
+  c.fillStyle = M.soft; c.fillRect(34, 462, W - 68, 1);
+
+  // career numbers, three by three
+  var s = D.s, b = D.best50;
+  var cells = [
+    ["MATCHES", String(s.m), ""],
+    ["WON–LOST", s.w + "–" + s.l, ""],
+    ["PCW", s.pcw.toFixed(1), ""],
+    ["BAT AVG", avg20(s.bat20) === null ? "—" : String(Math.round(avg20(s.bat20))), "per 20"],
+    ["BOWL AVG", avg20(s.bowl20) === null ? "—" : String(Math.round(avg20(s.bowl20))), "per 20"],
+    ["BEST 50+", b ? b.r + (b.no ? "*" : "") : "—", b && b.b ? "(" + b.b + ")" : ""],
+    ["50s · 100s", (D.f50 - D.f100) + " · " + D.f100, ""],
+    ["TITLES", String(s.titles || 0), ""],
+    ["PEAK", Math.round(D.peak).toLocaleString(), ""]
+  ];
+  var cw = (W - 68) / 3;
+  cells.forEach(function(x, i){
+    var cx = 34 + (i % 3) * cw, cy = 488 + Math.floor(i / 3) * 54;
+    c.fillStyle = "rgba(228,210,240,.62)"; c.font = "800 8.5px " + MAN; cardSpaced(c, x[0], cx, cy, 2);
+    c.fillStyle = "#FFFFFF"; c.font = "600 31px " + TEKO; c.fillText(x[1], cx, cy + 32);
+    if(x[2]){ var vw = c.measureText(x[1]).width; c.fillStyle = "rgba(228,210,240,.7)"; c.font = "600 15px " + TEKO; c.fillText(x[2], cx + vw + 5, cy + 32); }
+  });
+
+  // footer
+  c.fillStyle = M.soft; c.fillRect(34, H - 62, W - 68, 1);
+  c.fillStyle = "rgba(228,210,240,.72)"; c.font = "800 8.5px " + MAN;
+  cardSpaced(c, D.debut ? "DEBUT " + D.debut.toUpperCase() : "RCCL", 34, H - 42, 2);
+  cardSpaced(c, "CAREER TO " + fmt(todayISO()).toUpperCase() + " " + todayISO().slice(0, 4), 34, H - 27, 2);
+  c.fillStyle = M.ink; c.font = "800 9px " + MAN;
+  cardSpaced(c, M.name.toUpperCase() + " · NO. " + D.rank + " RATED", W - 34, H - 42, 2.2, "right");
+  c.fillStyle = "rgba(228,210,240,.72)"; c.font = "800 8.5px " + MAN;
+  cardSpaced(c, "OF " + D.n + " PLAYERS", W - 34, H - 27, 2, "right");
+  c.restore();
+}
+// Draw once the page's fonts are ready (they usually are), so the card matches the site.
+function paintCard(cv, p){
+  cv.dataset.p = p;
+  var D = cardData(p);
+  var go = function(){ if(cv.dataset.p === p) drawCard(cv, D); };
+  if(!document.fonts || !document.fonts.load){ go(); return; }
+  Promise.all(["700 100px Teko", "600 40px Teko", "800 12px Manrope", "700 14px Manrope", "600 13px Manrope"].map(function(f){
+    return document.fonts.load(f);
+  })).then(go, go);
+}
+function cardsBody(){
+  var who = cardPlayers();
+  if(!who.length) return '<div class="mnone">Cards appear with the first result.</div>';
+  if(who.indexOf(S.cardP) < 0) S.cardP = who[0];
+  return '<div class="ppick cardpick">' + who.map(function(p){
+      var on = p === S.cardP;
+      return '<button class="chip' + (on ? " on" : "") + '" type="button" data-cpick="' + esc(p) + '" aria-pressed="' + on + '">' + esc(realName(p)) + '</button>';
+    }).join("") + '</div>' +
+    '<div class="cardstage">' +
+      '<button class="cardflip" type="button" data-cflip="-1" aria-label="Previous card">&lsaquo;</button>' +
+      '<canvas id="pcard" width="' + CARD_W * CARD_SCALE + '" height="' + CARD_H * CARD_SCALE + '" role="img" aria-label="Player card for ' + esc(realName(S.cardP)) + '"></canvas>' +
+      '<button class="cardflip" type="button" data-cflip="1" aria-label="Next card">&rsaquo;</button>' +
+    '</div>' +
+    '<div class="cardacts">' +
+      '<button class="chip" type="button" id="cardSave">Save image</button>' +
+      '<button class="chip" type="button" id="cardShare" hidden>Share</button>' +
+      '<button class="chip" type="button" data-pl="' + esc(S.cardP) + '">Player page &rsaquo;</button>' +
+    '</div>' +
+    '<p class="mnote">Career figures, duo figures for batting and bowling as everywhere else. The frame&rsquo;s metal follows the ratings: gold for the top quarter, then silver, then bronze. Arrow keys flip through the cards.</p>';
+}
+function flipCard(step){
+  var who = cardPlayers(); if(!who.length) return;
+  var i = who.indexOf(S.cardP);
+  S.cardP = who[(i + step + who.length) % who.length];
+  renderModal();
+}
+function cardBlob(cv){ return new Promise(function(res){ cv.toBlob(res, "image/png"); }); }
+function bindCards(body){
+  var cv = $("pcard"); if(!cv) return;
+  paintCard(cv, S.cardP);
+  each(body, "[data-cpick]", function(b){ b.onclick = function(){ S.cardP = b.dataset.cpick; renderModal(); }; });
+  each(body, "[data-cflip]", function(b){ b.onclick = function(){ flipCard(Number(b.dataset.cflip)); }; });
+  var file = "RCCL-card-" + S.cardP.replace(/[^a-z0-9_-]+/gi, "") + ".png";
+  $("cardSave").onclick = function(){
+    cardBlob(cv).then(function(bl){
+      if(!bl) return;
+      var a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = file;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    });
+  };
+  var sh = $("cardShare");
+  if(navigator.canShare && window.File){
+    try {
+      if(navigator.canShare({ files:[new File([""], file, { type:"image/png" })] })){
+        sh.hidden = false;
+        sh.onclick = function(){
+          cardBlob(cv).then(function(bl){
+            if(!bl) return;
+            navigator.share({ files:[new File([bl], file, { type:"image/png" })], title:realName(S.cardP) + " · RCCL" }).catch(function(){});
+          });
+        };
+      }
+    } catch(e){}
+  }
 }
 
 /* ───────── scroll reveals ─────────
