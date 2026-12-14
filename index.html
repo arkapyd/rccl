@@ -166,6 +166,7 @@ body{margin:0;
 @media (max-width:560px){ .scorebox li > b:first-child{display:block;min-width:0} }
 .dbline > span:not(.f50tag){margin-right:6px}
 .dbline .capi{font-style:italic;font-size:.82em;color:var(--lilac-dim)}
+.f50line .f50as{font-size:.9em;color:var(--lilac-dim)}
 .f50line .maiden{font-style:italic;font-size:.82em;color:var(--gold);margin-left:5px;letter-spacing:.02em}
 .mreal .capno{color:var(--gold)}
 footer .odo{flex-basis:100%;text-transform:none;letter-spacing:.04em;font-weight:500;font-size:11.5px}
@@ -3977,10 +3978,12 @@ function debutLine(m){
 function fiftyLine(m){
   var fs = m.fifties || [];
   if(!fs.length) return "";
+  var times = {}; fs.forEach(function(f){ times[f.p] = (times[f.p] || 0) + 1; });
   var side = function(team){
     return fs.filter(function(f){ return (team || []).indexOf(f.p) >= 0; })
       .sort(function(a,b){ return b.r - a.r; })
       .map(function(f){ return plink(f.p, "fifties") + ' <b>' + runsTxt(f) + '</b> (' + f.b + ')' +
+        (times[f.p] > 1 && f.ign ? ' <i class="f50as">as ' + esc(f.ign) + '</i>' : '') +
         (f.maiden ? '<em class="maiden">' + f.maiden + '</em>' : ''); })
       .join(" and ");
   };
@@ -4196,7 +4199,7 @@ function renderEntry(){
       '</span></span>' +
     '</div>' +
     '<div class="xpanel" id="fiftyBox" hidden>' +
-      '<div class="xhead"><b>50+ scores</b><span class="hint">One per player &middot; partner taken from the pair</span></div>' +
+      '<div class="xhead"><b>50+ scores</b><span class="hint">Partner taken from the pair &middot; a player with two in-game batters gets a row for each, named under &ldquo;Played as&rdquo;</span></div>' +
       '<div id="fiftyList"></div>' +
     '</div>' +
     '<div class="xpanel" id="dlsBox" hidden>' +
@@ -4689,22 +4692,34 @@ function commit(forced, dlsInfo){
     if(side === "A"){ rec.sow = soA; rec.sol = soB; } else { rec.sow = soB; rec.sol = soA; }
   }
 
-  var valid = [], seenP = {};
+  // A player may make more than one 50+ in a match, each with a different
+  // in-game batter: then every one of them needs its "Played as" name.
+  var valid = [], perP = {}, sideRuns = { A:0, B:0 };
+  S.fifties.forEach(function(f){ if(f.p && (f.r != null || f.b != null)) perP[f.p] = (perP[f.p] || 0) + 1; });
+  var namesSeen = {};
   for(var fi = 0; fi < S.fifties.length; fi++){
     var f = S.fifties[fi];
     if(!f.p && f.r == null && f.b == null) continue;
     if(!f.p){ say("Pick a player for each 50+ score.", true); return; }
     if(f.r == null || f.r < 50){ say("A 50+ score is at least 50 runs.", true); return; }
     if(f.b == null || f.b < 1){ say("Enter balls faced for each 50+ score.", true); return; }
-    if(seenP[f.p]){ say(f.p + " can't score two 50s in the same match.", true); return; }
-    seenP[f.p] = true;
+    if(perP[f.p] > 1){
+      var nm = (f.ign || "").trim().toLowerCase();
+      if(!nm){ say(f.p + " has " + perP[f.p] + " 50+ scores here: fill in “Played as” for each, so they can be told apart.", true); return; }
+      if(namesSeen[f.p + "|" + nm]){ say(f.p + "’s 50+ scores need different in-game batters.", true); return; }
+      namesSeen[f.p + "|" + nm] = true;
+    }
     var pairSide = A.indexOf(f.p) >= 0 ? A : (B.indexOf(f.p) >= 0 ? B : null);
     if(!pairSide){ say("Each 50+ scorer must be one of the four players.", true); return; }
+    sideRuns[pairSide === A ? "A" : "B"] += f.r;
     var entry = { p:f.p, r:f.r, b:f.b, m: pairSide.filter(function(x){ return x !== f.p; })[0] };
     if(f.no) entry.no = true;
     if(f.ign && f.ign.trim()) entry.ign = f.ign.trim();
     valid.push(entry);
   }
+  // individual scores can't add up to more than the side made
+  var over = [["A", scA, A], ["B", scB, B]].filter(function(x){ return x[1] && x[1].r !== undefined && x[1].r !== null && sideRuns[x[0]] > x[1].r; })[0];
+  if(over){ say(over[2].join(" & ") + "’s 50+ scores add up to " + sideRuns[over[0]] + ", more than their total of " + over[1].r + ".", true); return; }
   if(valid.length) rec.fifties = valid;
 
   // Seeds are frozen when the final is first logged, so later edits to
