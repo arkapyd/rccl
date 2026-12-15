@@ -6369,12 +6369,17 @@ function injuryState(h, beforeKey){
 }
 function injuredWord(x){ return "out " + (x.left === 1 ? "next game" : "next " + x.left + " games"); }
 
-// Matches a team is known to have played, as { m, won }.
-function teamGames(h){
+// Matches a team played, as { m, won }. Only results with the team recorded
+// ("Playing as" in the result form) count: a team's matches, record and
+// injuries are never guessed. With anyway, the worked-out teams count too —
+// used only to put 50+ scores with the right team's batters.
+function teamGames(h, anyway){
   var out = [];
   scopeCounted("all").forEach(function(m){
-    if(sideTeam(m, true) === h) out.push({ m:m, won:true });
-    else if(sideTeam(m, false) === h) out.push({ m:m, won:false });
+    var w = anyway ? sideTeam(m, true) : (teamOf(m.tw) ? m.tw : null);
+    var l = anyway ? sideTeam(m, false) : (teamOf(m.tl) ? m.tl : null);
+    if(w === h) out.push({ m:m, won:true });
+    else if(l === h) out.push({ m:m, won:false });
   });
   return out;
 }
@@ -6391,7 +6396,7 @@ function teamlessFifties(){
 }
 function teamBatters(h){
   var by = {};
-  teamGames(h).forEach(function(g){
+  teamGames(h, true).forEach(function(g){
     var m = g.m, P = (g.won ? m.w : m.l) || [];
     (m.fifties || []).forEach(function(f){
       if(P.indexOf(f.p) < 0) return;
@@ -6420,7 +6425,7 @@ function teamsBody(){
   return '<div class="teamgrid" id="teamGrid">' + hs.map(function(h){
     var t = teamOf(h), s = careerOf(h), bat = teamBatters(h).filter(function(x){ return x.named; })[0];
     var g = teamGames(h), gw = g.filter(function(x){ return x.won; }).length;
-    var rec = g.length ? gw + "&ndash;" + (g.length - gw) + " as a team" : "no games logged as the team yet";
+    var rec = g.length ? gw + "&ndash;" + (g.length - gw) + " as a team" : "No results recorded as the team yet";
     return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '" style="' + teamVars(h) + '">' +
       '<span class="tm-top">' + teamCrest(h) + '<span class="tm-id"><span class="hv tm-name">' + esc(t.name).replace(/([a-z])([A-Z])/g, "$1<wbr>$2") + '</span>' +
         '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span></span>' +
@@ -6451,10 +6456,10 @@ function renderTeamModal(){
     '<div class="mhead tm-head">' + teamCrest(h, true) +
       '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' +
       '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
-      '<div class="mrec"><b>' + (g.length ? gw + '&ndash;' + (g.length - gw) : '&mdash;') + '</b><span>' + (g.length ? 'as a team' : 'no games logged') + '</span></div></div>';
+      (g.length ? '<div class="mrec"><b>' + gw + '&ndash;' + (g.length - gw) + '</b><span>as a team</span></div>' : '') + '</div>';
 
   html += '<div class="stats">' +
-    statCard("Matches as " + esc(t.name), g.length, "team recorded or worked out", false) +
+    statCard("Matches as " + esc(t.name), g.length || null, g.length ? "recorded with the result" : "none recorded yet", false) +
     statCard("50+ scores", f50, "by its batters, whoever of us made them", false) +
     statCard("Hundreds", f100, null, false) +
     statCard("Batters with a 50+", bats.filter(function(x){ return x.named; }).length, null, false) +
