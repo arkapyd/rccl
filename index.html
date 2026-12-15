@@ -539,11 +539,52 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .tm-head{display:flex;align-items:center;gap:16px}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
-.squad{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 18px}
-.squad li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair-soft);font-size:13.5px;color:var(--lilac-dim)}
-.squad li.has{color:var(--white)}
-.squad .sq-s{font-size:11px;color:var(--lilac-dim);white-space:nowrap}
-.squad li.has .sq-s{color:var(--gold)}
+/* teamsheet: a band in the team's colours over an RCCL slate sheet */
+.tm-tabs{margin-top:4px}
+.tsheet{border:1px solid var(--hair);border-radius:3px;overflow:hidden;margin:6px 0 18px;background:rgba(0,0,0,.18)}
+.ts-band{display:flex;align-items:center;gap:14px;padding:16px 18px;color:var(--tink);
+  background:repeating-linear-gradient(112deg,rgba(255,255,255,.04) 0 1px,rgba(0,0,0,0) 1px 4px),
+             linear-gradient(158deg,var(--tp) 0%,var(--tp) 45%,var(--tp2) 100%);border-bottom:3px solid var(--ts)}
+.ts-band .tcrest .cr-out{fill:var(--ts)}
+.ts-band .tcrest .cr-in{fill:var(--tp2)}
+.ts-band .tcrest text{fill:var(--tcrt)}
+.ts-id{display:flex;flex-direction:column;min-width:0}
+.ts-name{font-family:'Teko',sans-serif;font-weight:700;font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:.02em;color:var(--tname)}
+.ts-sub{font-size:9.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-top:3px}
+.ts-lead{margin-left:auto;display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:baseline;text-align:right}
+.ts-lead span{font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.8}
+.ts-lead b{font-size:13px;font-weight:700;text-align:left}
+.ts-xi{list-style:none;margin:0;padding:4px 18px}
+.ts-xi li{display:grid;grid-template-columns:30px minmax(0,1fr) auto minmax(86px,auto);align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair-soft)}
+.ts-xi li:last-child{border-bottom:0}
+.ts-no{font-family:'Teko',sans-serif;font-weight:700;font-size:22px;line-height:1;color:var(--gold);text-align:right}
+.ts-n{font-size:15px;font-weight:600;color:var(--white)}
+.mk{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+.ts-made{font-size:11px;color:var(--gold);text-align:right;white-space:nowrap}
+.rtg{font-size:8.5px;font-weight:800;letter-spacing:.14em;text-decoration:none;cursor:help;color:var(--lilac-dim);border:1px solid var(--hair);border-radius:2px;padding:2px 5px;text-align:center;min-width:34px}
+.rtg.r-wk{color:var(--steel-ink)}
+.ts-foot{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 18px;border-top:1px solid var(--hair);font-size:12px;color:var(--lilac)}
+.ts-foot b,.ts-rl{font-size:9.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-right:6px}
+.ts-res{padding:12px 18px 14px;border-top:1px dashed rgba(255,255,255,.08)}
+.ts-res ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 18px}
+.ts-res li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lilac);padding:5px 0}
+.ts-res li .rtg{margin-left:auto}
+.ts-res li .ts-made{margin-left:6px}
+@media (max-width:560px){
+  .ts-band{flex-wrap:wrap}.ts-lead{margin-left:0;text-align:left}
+  .ts-xi li{grid-template-columns:24px minmax(0,1fr) auto;gap:8px}.ts-xi .ts-made{grid-column:2/-1;text-align:left}
+}
+/* full squad, grouped by role */
+.sq-note{margin-top:4px}
+.sqgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 26px;margin-bottom:18px}
+.sqg h5{display:flex;align-items:baseline;gap:8px;margin:10px 0 4px;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.sqg h5 i{font-style:normal;color:var(--lilac-dim)}
+.sqg ul{list-style:none;margin:0;padding:0}
+.sqg li{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--hair-soft);font-size:13.5px;color:var(--lilac)}
+.sqg li.inxi .sq-n{color:var(--white);font-weight:600}
+.sqg .sq-s{margin-left:auto;font-size:11px;color:var(--gold);white-space:nowrap}
+.xidot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 auto;vertical-align:1px}
+.xidot.off{background:transparent;box-shadow:inset 0 0 0 1px var(--hair)}
 .tmtab .tm-bat{font-weight:700;color:var(--white)}
 .tmtab .tm-unnamed{color:var(--lilac-dim)}
 .tmtab .tm-off{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac-dim);margin-left:6px}
@@ -1334,13 +1375,26 @@ const ROSTER = [
 // logged under a real name are translated too — that's built from ROSTER.)
 const OLD_HANDLES = { "chrisp4two":"chrispfor2" };
 
-// Each player's in-game side, keyed by handle. squad: the in-game cricketers
-// on it, as you'd type them under "Played as" (fill in as they come).
-// colours: [primary, secondary] — the card fills with the primary on hover in
-// the Teams pop-up, with the secondary for its edge, crest and name. A player
-// with no entry here simply has no team shown.
+// Each player's in-game side, keyed by handle.
+//   colours  [primary, secondary]: the card fills with the primary on hover in
+//            the Teams pop-up, with the secondary for its edge, crest and name.
+//   xi       the playing XI in batting order, as [name, role]
+//   bench    everyone else in the squad, as [name, role]
+//            roles: "BAT" batter · "WK" wicketkeeper · "AR" all-rounder · "BOWL" bowler
+//   captain, keeper   names exactly as in the XI
+// Names are matched (ignoring case) to the "Played as" names logged with 50+
+// scores. A player with no entry here simply has no team shown.
 const TEAMS = {
-  chrispfor2:     { name:"Prevengers",          colours:["#0B1F4D", "#2FD4F0"], squad:[] },  // navy, cyan
+  chrispfor2:     { name:"Prevengers",          colours:["#0B1F4D", "#2FD4F0"],               // navy, cyan
+    captain:"Patrick Cummins", keeper:"Tom Latham",
+    xi:[ ["Tom Latham","WK"], ["Aaron Finch","BAT"], ["Mitchell Marsh","AR"], ["Dwayne Bravo","AR"],
+         ["Mohammed Nabi","AR"], ["Andre Russell","AR"], ["Kieron Pollard","AR"], ["Farhaan Behardien","AR"],
+         ["Patrick Cummins","BOWL"], ["Shadab Khan","AR"], ["Imran Tahir","BOWL"] ],
+    bench:[ ["Jean-Paul Duminy","AR"], ["Mahmudullah","AR"], ["Martin Guptill","BAT"], ["Luke Ronchi","WK"],
+            ["Lungi Ngidi","BOWL"], ["Chris Morris","AR"], ["Yuzvendra Chahal","BOWL"], ["Marcus Stoinis","AR"],
+            ["Wahab Riaz","BOWL"], ["Mark Wood","BOWL"], ["Robin Uthappa","BAT"], ["Morne Morkel","BOWL"],
+            ["James Faulkner","AR"], ["Sheldon Cottrell","BOWL"], ["Hasan Ali","BOWL"], ["Kedar Jadhav","AR"],
+            ["Ross Taylor","BAT"], ["Travis Head","BAT"] ] },
   milneristan:    { name:"Wushang",             colours:["#F07A1A", "#111111"], squad:[] },  // orange, black
   zombdapro:      { name:"Gooner",              colours:["#C8102E", "#FFD400"], squad:[] },  // red, yellow
   loiteringmedic: { name:"KolkataKnightRiders", colours:["#3A1D6E", "#B18CFF"], squad:[] },  // purple, violet
@@ -4448,7 +4502,7 @@ function renderFiftyList(){
   var opts = picks.map(function(p){ return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join("");
   var lists = picks.filter(function(p, i){ return p && picks.indexOf(p) === i; }).map(function(p){
     var seen = {}, names = [];
-    (teamOf(p) ? teamOf(p).squad : []).concat(teamBatters(p).filter(function(x){ return x.named; }).map(function(x){ return x.name; })).forEach(function(n){
+    teamSquad(p).map(function(x){ return x.n; }).concat(teamBatters(p).filter(function(x){ return x.named; }).map(function(x){ return x.name; })).forEach(function(n){
       var k = String(n).trim().toLowerCase(); if(k && !seen[k]){ seen[k] = true; names.push(n); }
     });
     return '<datalist id="ign-' + esc(p) + '">' + names.map(function(n){ return '<option value="' + esc(n) + '">'; }).join("") + '</datalist>';
@@ -6015,6 +6069,23 @@ function teamVars(h){
     ";--tcrt:" + (con(Sx, P2) >= 3 ? hex(Sx) : ink2) +
     ";--tglow:rgba(" + Sx.join(",") + ",.38)";
 }
+var ROLE_NAME = { BAT:"Batter", WK:"Wicketkeeper", AR:"All-rounder", BOWL:"Bowler" };
+var ROLE_ORDER = ["BAT", "WK", "AR", "BOWL"];
+var ROLE_GROUP = { BAT:"Batters", WK:"Wicketkeepers", AR:"All-rounders", BOWL:"Bowlers" };
+// The whole squad as [{ n, role, xi, order }], XI first in batting order.
+function teamSquad(h){
+  var t = teamOf(h); if(!t) return [];
+  var out = [], seen = {};
+  var add = function(e, inXi, i){
+    var n = Array.isArray(e) ? e[0] : e, role = Array.isArray(e) ? (e[1] || "") : "";
+    var k = String(n).trim().toLowerCase(); if(!k || seen[k]) return; seen[k] = true;
+    out.push({ n:String(n).trim(), role:String(role).toUpperCase(), xi:inXi, order:inXi ? i + 1 : null });
+  };
+  (t.xi || []).forEach(function(e, i){ add(e, true, i); });
+  (t.bench || []).concat(t.squad || []).forEach(function(e){ add(e, false); });
+  return out;
+}
+function surname(n){ var w = String(n).trim().split(/\s+/); return w[w.length - 1].toLowerCase(); }
 function teamHandles(){
   return Object.keys(TEAMS).sort(function(a, b){ return eloOf(b) - eloOf(a) || realName(a).localeCompare(realName(b)); });
 }
@@ -6066,7 +6137,8 @@ function teamsBody(){
       '<span class="hs">' + rec + (S.elo && S.elo.n[h] ? ' &middot; rating ' + Math.round(eloOf(h)).toLocaleString() : '') +
         (s.titles ? ' &middot; ' + s.titles + ' title' + (s.titles === 1 ? '' : 's') : '') + '</span>' +
       '<span class="hs tm-hand">' + (bat ? 'Top hand <b>' + esc(bat.name) + '</b> &middot; ' + bat.n + ' &times; 50+' + (bat.tons ? ', ' + bat.tons + ' &times; 100' : '')
-        : (t.squad.length ? t.squad.length + ' in the squad' : 'Squad to come')) + '</span>' +
+        : (t.captain ? 'Led by <b>' + esc(t.captain) + '</b> &middot; ' + teamSquad(h).length + ' in the squad'
+                     : teamSquad(h).length ? teamSquad(h).length + ' in the squad' : 'Squad to come')) + '</span>' +
       '<span class="hgo">Open &rsaquo;</span></button>';
   }).join("") + '</div>' +
   '<p class="mnote">Numbers are the owner&rsquo;s career figures; batters come from the in-game names logged with each 50+ score.</p>';
@@ -6097,33 +6169,12 @@ function renderTeamModal(){
     statCard("Hundreds", f100, null, false) +
     '</div>';
 
-  // the squad, as listed in TEAMS, with what each has made
-  html += sectionTitle("Squad", "solo", "In-game");
-  html += t.squad.length
-    ? '<ul class="squad">' + t.squad.map(function(n){
-        var x = named[String(n).trim().toLowerCase()];
-        return '<li' + (x ? ' class="has"' : '') + '><span class="sq-n">' + esc(n) + '</span>' +
-          (x ? '<span class="sq-s">' + x.n + ' &times; 50+' + (x.tons ? ' &middot; ' + x.tons + ' &times; 100' : '') + '</span>' : '<span class="sq-s">&mdash;</span>') + '</li>';
-      }).join("") + '</ul>'
-    : '<div class="mnone">Squad list to come.</div>';
-
-  // every in-game batter who has made a 50+ for this side
-  html += sectionTitle("50+ makers", "solo", "In-game");
-  html += bats.length
-    ? '<div class="tlwrap"><table class="mtab tmtab" data-sort-key="team-bats"><thead><tr><th class="tl">Batter</th><th>50+</th><th>100s</th>' +
-      '<th data-label="Best">Best</th><th data-label="SR">SR</th><th class="tl" data-label="Last">Last</th></tr></thead><tbody>' +
-      bats.map(function(x){
-        var b = x.best, sq = t.squad.length && x.named && !t.squad.some(function(n){ return String(n).trim().toLowerCase() === x.name.toLowerCase(); });
-        return '<tr><td class="tl" data-v="' + esc(x.name.toLowerCase()) + '">' + (x.named ? '<b class="tm-bat">' + esc(x.name) + '</b>' : '<i class="tm-unnamed">Not named</i>') +
-            (sq ? ' <span class="tm-off" title="Not on the squad list">off list</span>' : '') + '</td>' +
-          '<td data-v="' + x.n + '">' + x.n + '</td>' +
-          '<td data-v="' + x.tons + '">' + x.tons + '</td>' +
-          '<td data-v="' + b.r + '"><button class="golink" type="button" data-go="' + esc(b.mk) + '">' + b.r + (b.no ? '*' : '') + '<em class="sfx">(' + (b.b || "?") + ')</em></button></td>' +
-          '<td data-v="' + (x.balls ? x.runs / x.balls * 100 : 0).toFixed(2) + '">' + (x.balls ? (x.runs / x.balls * 100).toFixed(1) : "&mdash;") + '</td>' +
-          '<td class="tl">' + matchLink(x.last) + '</td></tr>';
-      }).join("") + '</tbody></table></div>' +
-      '<p class="mnote">From the in-game names logged with each 50+ score (&ldquo;Played as&rdquo; in the result form). SR is runs per 100 balls across that batter&rsquo;s 50+ innings.</p>'
-    : '<div class="mnone">No 50+ scores for ' + esc(t.name) + ' yet.</div>';
+  var tab = S.teamTab || "xi";
+  html += '<div class="ptabs tm-tabs" role="tablist" aria-label="' + esc(t.name) + '">' + [["xi", "Playing XI"], ["squad", "Full squad"], ["bats", "50+ makers"]].map(function(x){
+    var on = x[0] === tab;
+    return '<button class="chip' + (on ? " on" : "") + '" type="button" role="tab" aria-selected="' + on + '" data-ttab="' + x[0] + '">' + x[1] + '</button>';
+  }).join("") + '</div>';
+  html += tab === "xi" ? teamSheet(h, named) : tab === "squad" ? teamSquadList(h, named) : teamBatTable(h, bats);
 
   html += '<div class="hnav">' + teamHandles().map(function(x){
     return '<button class="chip' + (x === h ? " on" : "") + '" type="button" data-team="' + esc(x) + '">' + esc(teamOf(x).name) + '</button>';
@@ -6133,7 +6184,80 @@ function renderTeamModal(){
   bindGoLinks($("modalBody"));
   enhanceTables($("modalBody"));
   each($("modalBody"), "[data-tool]", function(b){ b.onclick = function(){ openTool(b.dataset.tool); }; });
+  each($("modalBody"), "[data-ttab]", function(b){ b.onclick = function(){ S.teamTab = b.dataset.ttab; renderModal(); }; });
   resetModalScroll();
+}
+// what a squad member has made, for the right-hand column
+function teamMade(x){
+  return x ? x.n + ' &times; 50+' + (x.tons ? ' &middot; ' + x.tons + ' &times; 100' : '') : '';
+}
+function roleTag(role){ return role ? '<abbr class="rtg r-' + role.toLowerCase() + '" title="' + esc(ROLE_NAME[role] || role) + '">' + esc(role) + '</abbr>' : ''; }
+function markers(t, n){
+  var k = n.toLowerCase();
+  return (t.captain && t.captain.toLowerCase() === k ? ' <span class="mk">(c)</span>' : '') +
+         (t.keeper && t.keeper.toLowerCase() === k ? ' <span class="mk">(wk)</span>' : '');
+}
+// The matchday teamsheet: a band in the team's colours, then the XI in batting
+// order with captain and keeper marked, then the reserves.
+function teamSheet(h, named){
+  var t = teamOf(h), sq = teamSquad(h), xi = sq.filter(function(x){ return x.xi; }), res = sq.filter(function(x){ return !x.xi; });
+  if(!xi.length) return '<div class="mnone">Playing XI to come.</div>';
+  var bal = {}; xi.forEach(function(x){ bal[x.role] = (bal[x.role] || 0) + 1; });
+  var balance = ROLE_ORDER.filter(function(r){ return bal[r]; }).map(function(r){
+    return bal[r] + ' ' + (bal[r] === 1 ? (ROLE_NAME[r] || r).toLowerCase() : (ROLE_GROUP[r] || r).toLowerCase()); }).join(" &middot; ");
+  return '<div class="tsheet" style="' + teamVars(h) + '">' +
+    '<div class="ts-band">' + teamCrest(h) +
+      '<div class="ts-id"><span class="ts-name">' + esc(t.name) + '</span><span class="ts-sub">Playing XI &middot; batting order</span></div>' +
+      '<div class="ts-lead">' + (t.captain ? '<span>Captain</span><b>' + esc(t.captain) + '</b>' : '') +
+        (t.keeper ? '<span>Wicketkeeper</span><b>' + esc(t.keeper) + '</b>' : '') + '</div></div>' +
+    '<ol class="ts-xi">' + xi.map(function(x){
+      var m = named[x.n.toLowerCase()];
+      return '<li' + (m ? ' class="has"' : '') + '><span class="ts-no">' + x.order + '</span>' +
+        '<span class="ts-n">' + esc(x.n) + markers(t, x.n) + '</span>' + roleTag(x.role) +
+        '<span class="ts-made">' + teamMade(m) + '</span></li>';
+    }).join("") + '</ol>' +
+    '<div class="ts-foot">' + (balance ? '<span><b>Balance</b> ' + balance + '</span>' : '') +
+      '<span><b>Squad</b> ' + sq.length + '</span></div>' +
+    (res.length ? '<div class="ts-res"><span class="ts-rl">Reserves</span><ul>' + res.slice().sort(function(a, b){ return surname(a.n).localeCompare(surname(b.n)); })
+      .map(function(x){ var m = named[x.n.toLowerCase()];
+        return '<li' + (m ? ' class="has"' : '') + '>' + esc(x.n) + markers(t, x.n) + roleTag(x.role) + (m ? '<span class="ts-made">' + teamMade(m) + '</span>' : '') + '</li>'; })
+      .join("") + '</ul></div>' : '') +
+  '</div>';
+}
+// The full squad as a selection announcement reads: grouped by role, by surname.
+function teamSquadList(h, named){
+  var t = teamOf(h), sq = teamSquad(h);
+  if(!sq.length) return '<div class="mnone">Squad list to come.</div>';
+  var groups = ROLE_ORDER.concat([""]).map(function(r){
+    return { r:r, list: sq.filter(function(x){ return (ROLE_ORDER.indexOf(x.role) >= 0 ? x.role : "") === r; })
+      .sort(function(a, b){ return surname(a.n).localeCompare(surname(b.n)); }) };
+  }).filter(function(g){ return g.list.length; });
+  return '<p class="mnote sq-note">' + sq.length + ' players &middot; <span class="xidot"></span> in the current XI &middot; (c) captain &middot; (wk) wicketkeeper</p>' +
+    '<div class="sqgroups">' + groups.map(function(g){
+      return '<div class="sqg"><h5>' + (g.r ? ROLE_GROUP[g.r] : "Others") + '<i>' + g.list.length + '</i></h5><ul>' + g.list.map(function(x){
+        var m = named[x.n.toLowerCase()];
+        return '<li class="' + (x.xi ? "inxi" : "") + (m ? " has" : "") + '">' + (x.xi ? '<span class="xidot" title="In the XI"></span>' : '<span class="xidot off"></span>') +
+          '<span class="sq-n">' + esc(x.n) + markers(t, x.n) + '</span>' + (m ? '<span class="sq-s">' + teamMade(m) + '</span>' : '') + '</li>';
+      }).join("") + '</ul></div>';
+    }).join("") + '</div>';
+}
+function teamBatTable(h, bats){
+  var t = teamOf(h), sq = teamSquad(h), inSq = {};
+  sq.forEach(function(x){ inSq[x.n.toLowerCase()] = true; });
+  if(!bats.length) return '<div class="mnone">No 50+ scores for ' + esc(t.name) + ' yet.</div>';
+  return '<div class="tlwrap"><table class="mtab tmtab" data-sort-key="team-bats"><thead><tr><th class="tl">Batter</th><th>50+</th><th>100s</th>' +
+      '<th data-label="Best">Best</th><th data-label="SR">SR</th><th class="tl" data-label="Last">Last</th></tr></thead><tbody>' +
+      bats.map(function(x){
+        var b = x.best, off = sq.length && x.named && !inSq[x.name.toLowerCase()];
+        return '<tr><td class="tl" data-v="' + esc(x.name.toLowerCase()) + '">' + (x.named ? '<b class="tm-bat">' + esc(x.name) + '</b>' : '<i class="tm-unnamed">Not named</i>') +
+            (off ? ' <span class="tm-off" title="Not on the squad list">off list</span>' : '') + '</td>' +
+          '<td data-v="' + x.n + '">' + x.n + '</td>' +
+          '<td data-v="' + x.tons + '">' + x.tons + '</td>' +
+          '<td data-v="' + b.r + '"><button class="golink" type="button" data-go="' + esc(b.mk) + '">' + b.r + (b.no ? '*' : '') + '<em class="sfx">(' + (b.b || "?") + ')</em></button></td>' +
+          '<td data-v="' + (x.balls ? x.runs / x.balls * 100 : 0).toFixed(2) + '">' + (x.balls ? (x.runs / x.balls * 100).toFixed(1) : "&mdash;") + '</td>' +
+          '<td class="tl">' + matchLink(x.last) + '</td></tr>';
+      }).join("") + '</tbody></table></div>' +
+      '<p class="mnote">From the in-game names logged with each 50+ score (&ldquo;Played as&rdquo; in the result form). SR is runs per 100 balls across that batter&rsquo;s 50+ innings.</p>';
 }
 
 /* ───────── player cards ─────────
