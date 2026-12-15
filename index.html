@@ -539,6 +539,12 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .tm-head{display:flex;align-items:center;gap:16px}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
+.allc{font-style:normal;color:var(--lilac-dim)}
+.stats.stats6{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:480px){ .stats.stats6{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.igtab .igsplit{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px}
+.igtab .igt{font-size:10.5px;color:var(--lilac-dim)}
+.igtab .igt.on{color:var(--gold)}
 .injtag{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:#C8323F;border-radius:2px;padding:1px 5px;vertical-align:1px}
 .ts-xi li.hurt .ts-n,.ts-res li.hurt{opacity:.75}
 .ts-inj{padding:12px 18px 14px;border-top:1px dashed rgba(255,255,255,.08)}
@@ -963,6 +969,12 @@ select:disabled{opacity:.55}
 .fifty .fno{flex:0 0 auto;align-self:end;margin-bottom:3px;padding:9px 10px;white-space:nowrap}
 .fifty .fx{background:none;border:0;color:var(--lilac-dim);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:2px;align-self:end;margin-bottom:5px}
 .fifty .fx:hover{color:var(--gold)}
+.haul{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,.55fr) minmax(0,.55fr) minmax(0,.6fr) 32px;gap:8px;align-items:end;margin-top:8px}
+.haul select.ht{width:100%;font-size:13px;padding:9px 8px}
+.haul input.hi{width:100%;font-size:14px}
+.haul .fx{background:none;border:0;color:var(--lilac-dim);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:2px;align-self:end;margin-bottom:5px}
+.haul .fx:hover{color:var(--gold)}
+@media (max-width:560px){ .haul{grid-template-columns:1fr 1fr 1fr} .haul select.ht,.haul .field:nth-of-type(1){grid-column:1/-1} }
 #addFifty{padding:8px 12px;font-size:11px}
 @media (max-width:520px){
   .fifty{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px}
@@ -3760,7 +3772,9 @@ function renderModal(){
              false, null, avg === null ? null : "batAvg") +
   '</div>';
 
-  html += sectionTitle("With the ball", "duo") + '<div class="stats stats5">' +
+  var hl = haulsFor(s.name, statId()), hBest = null, h5 = 0;
+  hl.forEach(function(x){ if(x.h.k >= 5) h5++; if(betterHaul(x.h, hBest && hBest.h)) hBest = x; });
+  html += sectionTitle("With the ball", "duo") + '<div class="stats stats6">' +
     statCard("Wickets taken in a duo", s.wkts, oversText(s.ballsBowled) + " overs bowled", s.wkts > 0 && s.wkts === best.wkts) +
     statCard("Best duo economy", s.bestEcon === null ? null : withUnit(s.bestEcon.toFixed(2), "per over"),
              s.bestEcon === null ? "no innings past " + (MIN_ECON_BALLS / 6) + " overs"
@@ -3775,6 +3789,9 @@ function renderModal(){
     statCard("Duo economy", rate === null ? null : withUnit(rate, "per over"),
              s.ballsBowled ? s.conceded + " conceded in " + oversText(s.ballsBowled) + " ov" : "nothing bowled yet",
              s.econOverall !== null && best.econOverall !== null && Math.abs(s.econOverall - best.econOverall) < 1e-9) +
+    statCard("4+ wicket hauls", hl.length,
+             hl.length ? (hl.length - h5) + " &times; 4w &middot; " + h5 + " &times; 5w &middot; best " + esc(hBest.h.ign || "?") + " " + haulText(hBest.h) + " &middot; " + matchLink(hBest.m.key)
+                       : "none in a duo yet", false) +
   '</div>';
 
   var bf = s.batFirst, ch = s.chasing;
@@ -4133,7 +4150,7 @@ function logRow(m){
         ? '<span class="tools"><button class="tool go" data-k="' + esc(m.key) + '">Edit</button>' +
           '<button class="tool kill" data-k="' + esc(m.key) + '" aria-label="Remove this result">&times;</button></span>'
         : '') +
-    '</div>' + scoreCard(m) + fiftyLine(m) + debutLine(m) + '</li>';
+    '</div>' + scoreCard(m) + fiftyLine(m) + haulLine(m) + debutLine(m) + '</li>';
 }
 
 // "Debut  Arka · cap 1, Neil · cap 2" — first appearances, in cap order.
@@ -4143,6 +4160,14 @@ function debutLine(m){
     return '<span>' + plink(p, "matches") + ' <i class="capi">cap ' + capOf(p) + '</i></span>'; }).join("") + '</div>';
 }
 // "Neil 75* (40) and Adarsh 60 (31); Arka 55 (30)" — winners' 50+ scores first, then the losers'.
+// "Patrick Cummins 5/18 (4) for Arka & Sharanya"
+function haulLine(m){
+  var hs = m.hauls || [];
+  if(!hs.length) return "";
+  return '<div class="f50line hlline"><span class="f50tag">4W+</span>' + hs.slice().sort(function(a, b){ return b.k - a.k || a.r - b.r; }).map(function(x){
+    return esc(x.ign || "?") + ' <b>' + x.k + '/' + x.r + '</b>' + (x.o ? ' (' + esc(x.o) + ')' : '') + ' <i class="f50as">for ' + plinks((x.side === "w" ? m.w : m.l) || [], "ball") + '</i>';
+  }).join("; ") + '</div>';
+}
 function fiftyLine(m){
   var fs = m.fifties || [];
   if(!fs.length) return "";
@@ -4363,6 +4388,7 @@ function renderEntry(){
     '</div>' +
     '<div class="xrow">' +
       '<button class="chip" id="addFifty" type="button">+ 50+ score</button>' +
+      '<button class="chip" id="addHaul" type="button">+ 4w haul</button>' +
       '<button class="chip bronze" id="dlsToggle" type="button">D/L</button>' +
       '<span class="pitchpick"><span class="bflabel">Pitch</span><span class="seg" role="group" aria-label="Pitch type">' +
         PITCHES.map(function(x){ return '<button type="button" data-pitch="' + x[0] + '">' + x[1] + '</button>'; }).join("") +
@@ -4371,6 +4397,10 @@ function renderEntry(){
     '<div class="xpanel" id="fiftyBox" hidden>' +
       '<div class="xhead"><b>50+ scores</b><span class="hint">Partner taken from the pair &middot; a player with two in-game batters gets a row for each, named under &ldquo;Played as&rdquo;</span></div>' +
       '<div id="fiftyList"></div>' +
+    '</div>' +
+    '<div class="xpanel" id="haulBox" hidden>' +
+      '<div class="xhead"><b>4- and 5-wicket hauls</b><span class="hint">Pick the pair that bowled &middot; the bowler is the in-game player, from that pair&rsquo;s team</span></div>' +
+      '<div id="haulList"></div>' +
     '</div>' +
     '<div class="xpanel" id="dlsBox" hidden>' +
       '<div class="xhead"><b>D/L</b>' +
@@ -4410,13 +4440,14 @@ function renderEntry(){
       if(editing.dls.n2 !== undefined && editing.dls.n2 !== null) $("dlsN2").value = editing.dls.n2;
     }
     S.fifties = (editing.fifties || []).map(function(f){ return { p:f.p, r:f.r, b:f.b, ign:f.ign || "", no: !!f.no }; });
+    S.hauls = (editing.hauls || []).map(function(x){ return { t: x.side === "w" ? "A" : "B", ign:x.ign || "", k:x.k, r:x.r, o:x.o || "" }; });
     S.formTeams = { A: editing.tw || "", B: editing.tl || "" };
     S.formXI = {};
     if(editing.tw && editing.xw) S.formXI.A = { team:editing.tw, xi:editing.xw.slice() };
     if(editing.tl && editing.xl) S.formXI.B = { team:editing.tl, xi:editing.xl.slice() };
   } else {
     S.formTeams = { A:"", B:"" }; S.formXI = {};
-    S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = [];
+    S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = []; S.hauls = [];
     ["a1","a2","b1","b2"].forEach(function(id,k){ $(id).selectedIndex = Math.min(k, PLAYERS.length - 1); });
     $("played").value = todayISO();
     $("fCycle").value = defaultFormCycle();
@@ -4441,8 +4472,8 @@ function renderEntry(){
     refresh();
   };
 
-  ["a1","a2","b1","b2"].forEach(function(id){ $(id).onchange = function(){ fillTeamPicks(); renderFiftyList(); refresh(); }; });
-  ["A","B"].forEach(function(t){ $("t" + t).onchange = function(){ S.formTeams[t] = this.value; renderXiPanels(); renderFiftyList(); }; });
+  ["a1","a2","b1","b2"].forEach(function(id){ $(id).onchange = function(){ fillTeamPicks(); renderFiftyList(); renderHaulList(); refresh(); }; });
+  ["A","B"].forEach(function(t){ $("t" + t).onchange = function(){ S.formTeams[t] = this.value; renderXiPanels(); renderFiftyList(); renderHaulList(); }; });
   fillTeamPicks();
   ["rA","kA","oA","rB","kB","oB","rSA","kSA","rSB","kSB","dlsN1","dlsN2"].forEach(function(id){
     if($(id)) $(id).oninput = refresh;
@@ -4477,6 +4508,13 @@ function renderEntry(){
     if(last) last.focus();
   };
   renderFiftyList();
+  $("addHaul").onclick = function(){
+    S.hauls.push({ t:"A", ign:"", k:null, r:null, o:"" });
+    renderHaulList();
+    var last = $("haulList").querySelector(".haul:last-child input.hi");
+    if(last) last.focus();
+  };
+  renderHaulList();
   $("winA").onclick = function(){ commit("A", dlsPayloadIfOpen()); };
   $("winB").onclick = function(){ commit("B", dlsPayloadIfOpen()); };
   $("save").onclick = function(){ commit(null, dlsPayloadIfOpen()); };
@@ -4534,7 +4572,8 @@ function refreshMeta(){
 function clearForm(){
   ["rA","kA","oA","rB","kB","oB","rSA","kSA","rSB","kSB"].forEach(function(id){ if($(id)) $(id).value = ""; });
   S.formXI = {}; S.xiSel = null; S.xiOpen = {}; renderXiPanels();
-  S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = [];
+  S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = []; S.hauls = [];
+  renderHaulList();
   paintPitch();
   if($("soBox")) $("soBox").hidden = true;
   if($("dlsN1")) $("dlsN1").value = MATCH_OVERS;
@@ -4557,6 +4596,42 @@ function paintBF(){
   });
 }
 
+// Haul rows: which pair bowled, the in-game bowler, and his figures.
+function renderHaulList(){
+  var box = $("haulList"); if(!box) return;
+  S.hauls = S.hauls || [];
+  $("haulBox").hidden = !S.hauls.length;
+  var pair = { A:[$("a1").value, $("a2").value], B:[$("b1").value, $("b2").value] };
+  var names = function(t){
+    var F = S.formXI && S.formXI[t], tsel = $("t" + t), seen = {}, out = [];
+    var teams = tsel && tsel.value ? [tsel.value] : pair[t].filter(function(x){ return !!teamOf(x); });
+    (F && F.xi ? F.xi : []).concat(teams.reduce(function(a, o){ return a.concat(teamSquad(o).map(function(x){ return x.n; })); }, [])).forEach(function(n){
+      var k = n.toLowerCase(); if(!seen[k]){ seen[k] = true; out.push(n); }
+    });
+    return out;
+  };
+  box.innerHTML = ["A","B"].map(function(t){
+    return '<datalist id="hl-' + t + '">' + names(t).map(function(n){ return '<option value="' + esc(n) + '">'; }).join("") + '</datalist>';
+  }).join("") + S.hauls.map(function(x, i){
+    return '<div class="haul" data-i="' + i + '">' +
+      '<select class="ht" aria-label="Pair that bowled">' + ["A","B"].map(function(t){
+        return '<option value="' + t + '"' + (x.t === t ? " selected" : "") + '>' + esc(pair[t].join(" & ")) + '</option>'; }).join("") + '</select>' +
+      '<label class="field"><span>Bowler</span><input class="hi" type="text" placeholder="in-game name" list="hl-' + x.t + '" value="' + esc(x.ign || "") + '"></label>' +
+      '<label class="field"><span>Wkts</span><input class="hk n" type="number" min="4" max="10" value="' + (x.k == null ? "" : x.k) + '"></label>' +
+      '<label class="field"><span>Runs</span><input class="hr n" type="number" min="0" value="' + (x.r == null ? "" : x.r) + '"></label>' +
+      '<label class="field"><span>Overs</span><input class="ho n" type="number" min="0" step="0.1" placeholder="opt." value="' + esc(x.o || "") + '"></label>' +
+      '<button class="fx" type="button" aria-label="Remove this haul">&times;</button></div>';
+  }).join("");
+  each(box, ".haul", function(row){
+    var i = Number(row.dataset.i), x = S.hauls[i];
+    row.querySelector("select.ht").onchange = function(e){ x.t = e.target.value; row.querySelector("input.hi").setAttribute("list", "hl-" + x.t); };
+    row.querySelector("input.hi").oninput = function(e){ x.ign = e.target.value.trim(); };
+    row.querySelector("input.hk").oninput = function(e){ x.k = num(e.target.value); };
+    row.querySelector("input.hr").oninput = function(e){ x.r = num(e.target.value); };
+    row.querySelector("input.ho").oninput = function(e){ x.o = e.target.value.trim(); };
+    row.querySelector(".fx").onclick = function(){ S.hauls.splice(i, 1); renderHaulList(); };
+  });
+}
 // The "Playing as" choices for each pair: the teams its two players own.
 // Left on "Work it out" it's inferred from the 50+ batters (see sideTeam).
 function fillTeamPicks(){
@@ -4623,7 +4698,7 @@ function renderXiPanels(){
         if(sel && sel.p === p){ S.xiSel = null; }
         else if(sel && sel.w !== w){
           var out = w === "x" ? p : sel.p, inn = w === "x" ? sel.p : p;
-          F.xi[F.xi.indexOf(out)] = inn; S.xiSel = null; renderFiftyList();
+          F.xi[F.xi.indexOf(out)] = inn; S.xiSel = null; renderFiftyList(); renderHaulList();
         } else S.xiSel = { t:t, p:p, w:w };
         renderXiPanels();
       };
@@ -4985,6 +5060,22 @@ function commit(forced, dlsInfo){
     if(f.ign && f.ign.trim()) entry.ign = f.ign.trim();
     valid.push(entry);
   }
+  // 4- and 5-wicket hauls: a named bowler, real figures, no more wickets than fell
+  var hauls = [], hw = { A:0, B:0 };
+  for(var hi = 0; hi < (S.hauls || []).length; hi++){
+    var hx = S.hauls[hi];
+    if(!hx.ign && hx.k == null && hx.r == null) continue;
+    if(!hx.ign){ say("Name the in-game bowler for each haul.", true); return; }
+    if(hx.k == null || hx.k < 4 || hx.k > 10){ say("A haul is 4 to 10 wickets (" + hx.ign + ").", true); return; }
+    if(hx.r == null || hx.r < 0){ say("Enter the runs " + hx.ign + " conceded.", true); return; }
+    if(hx.o && !(Number(hx.o) >= 0)){ say("Overs for " + hx.ign + " should be a number like 4 or 3.2.", true); return; }
+    hw[hx.t] += hx.k;
+    hauls.push(hx);
+  }
+  var faced = { A: scB, B: scA };            // pair A bowled at B's innings, and vice versa
+  var tooMany = ["A","B"].filter(function(t){ var sc = faced[t]; return sc && sc.k !== undefined && sc.k !== null && hw[t] > sc.k; })[0];
+  if(tooMany){ say("The hauls for " + (tooMany === "A" ? A : B).join(" & ") + " add up to " + hw[tooMany] + " wickets, but only " + faced[tooMany].k + " fell.", true); return; }
+
   // a pair bats with one team: its 50+ batters must come from that team's squad
   var teamFor = { A: $("tA") ? $("tA").value : "", B: $("tB") ? $("tB").value : "" };
   for(var ti = 0; ti < valid.length; ti++){
@@ -5003,6 +5094,11 @@ function commit(forced, dlsInfo){
     var ks = Object.keys(seen);
     if(ks.length > 1) teamFor[t] = "clash:" + ks.map(function(o){ return seen[o] + " is " + teamOf(o).name; }).join(", ");
   });
+  // hauls follow the same team rules as 50+ scores
+  for(var hj = 0; hj < hauls.length; hj++){
+    var hh = hauls[hj], ht = teamFor[hh.t];
+    if(ht && teamSquad(ht).length && !inSquad(ht, hh.ign)){ say(hh.ign + " isn’t in the " + teamOf(ht).name + " squad. Pick the team this pair played as, or fix the name.", true); return; }
+  }
   var xiFor = {};
   for(var xs = 0; xs < 2; xs++){
     var tt = ["A","B"][xs], F = teamFor[tt] ? formXiState(tt) : null;
@@ -5012,6 +5108,8 @@ function commit(forced, dlsInfo){
     var notIn = valid.filter(function(vf){ return (tt === "A" ? A : B).indexOf(vf.p) >= 0 && vf.ign &&
       !F.xi.some(function(n){ return n.toLowerCase() === vf.ign.trim().toLowerCase(); }); })[0];
     if(notIn){ say(notIn.ign + " isn’t in the " + teamOf(F.team).name + " XI for this match. Swap him in first, or fix the name.", true); return; }
+    var notInB = hauls.filter(function(hh){ return hh.t === tt && !F.xi.some(function(n){ return n.toLowerCase() === hh.ign.toLowerCase(); }); })[0];
+    if(notInB){ say(notInB.ign + " isn’t in the " + teamOf(F.team).name + " XI for this match. Swap him in first, or fix the name.", true); return; }
     xiFor[tt] = F.xi.slice();
   }
   var clashT = ["A","B"].filter(function(t){ return String(teamFor[t]).indexOf("clash:") === 0; })[0];
@@ -5021,6 +5119,9 @@ function commit(forced, dlsInfo){
   var over = [["A", scA, A], ["B", scB, B]].filter(function(x){ return x[1] && x[1].r !== undefined && x[1].r !== null && sideRuns[x[0]] > x[1].r; })[0];
   if(over){ say(over[2].join(" & ") + "’s 50+ scores add up to " + sideRuns[over[0]] + ", more than their total of " + over[1].r + ".", true); return; }
   if(valid.length) rec.fifties = valid;
+  if(hauls.length) rec.hauls = hauls.map(function(hx){
+    var e = { side: hx.t === side ? "w" : "l", ign:hx.ign, k:hx.k, r:hx.r }; if(hx.o) e.o = hx.o; return e;
+  });
   if(xiFor.A || xiFor.B){
     var xa = xiFor.A || null, xb = xiFor.B || null;
     if(side === "A"){ if(xa) rec.xw = xa; if(xb) rec.xl = xb; } else { if(xb) rec.xw = xb; if(xa) rec.xl = xa; }
@@ -5095,6 +5196,7 @@ function rawMatch(m){
     if(m[k] !== null && m[k] !== undefined && m[k] !== "") out[k] = m[k];
   });
   if(m.ff) out.ff = true;
+  if(m.hauls && m.hauls.length) out.hauls = m.hauls.map(function(x){ var e = { side:x.side, ign:x.ign, k:x.k, r:x.r }; if(x.o) e.o = x.o; return e; });
   if(m.fifties && m.fifties.length) out.fifties = m.fifties.map(function(f){
     var e = { p:f.p, r:f.r, b:f.b };
     if(f.m) e.m = f.m; if(f.ign) e.ign = f.ign; if(f.no) e.no = true;
@@ -5996,6 +6098,8 @@ function renderToolModal(key){
   });
   if(key === "cards") bindCards(body);
   if(key === "teams" && $("teamGrid")) evenRows($("teamGrid"), "teamcard", 3);
+  each(body, "[data-tstab]", function(b){ b.onclick = function(){ S.teamsTab = b.dataset.tstab; renderModal(); }; });
+  each(body, "[data-igall]", function(b){ b.onclick = function(){ S.igAll = !S.igAll; renderModal(); }; });
   resetModalScroll();
 }
 
@@ -6306,7 +6410,8 @@ function sideTeam(m, won){
   var set = won ? m.tw : m.tl; if(set && teamOf(set)) return set;
   var P = (won ? m.w : m.l) || [], owners = P.filter(function(p){ return !!teamOf(p); });
   if(owners.length <= 1) return owners[0] || null;
-  var names = (m.fifties || []).filter(function(f){ return P.indexOf(f.p) >= 0 && (f.ign || "").trim(); }).map(function(f){ return f.ign; });
+  var names = (m.fifties || []).filter(function(f){ return P.indexOf(f.p) >= 0 && (f.ign || "").trim(); }).map(function(f){ return f.ign; })
+    .concat((m.hauls || []).filter(function(x){ return x.side === (won ? "w" : "l") && (x.ign || "").trim(); }).map(function(x){ return x.ign; }));
   var pick = null, clash = false;
   names.forEach(function(n){
     var hit = owners.filter(function(o){ return inSquad(o, n); });
@@ -6414,6 +6519,68 @@ function teamBatters(h){
   return Object.keys(by).map(function(k){ return by[k]; })
     .sort(function(a, b){ return (b.named - a.named) || b.n - a.n || b.tons - a.tons || (b.best.r - a.best.r); });
 }
+/* ───────── in-game players ─────────
+   Every in-game cricketer keeps one record across the whole league: his 50s,
+   100s and 4- and 5-wicket hauls, whichever of our teams he made them for,
+   split by team underneath. A 50+ is the scorer's own; a haul is credited to
+   both players of the pair that bowled, and to the one in-game bowler. */
+function haulText(x){ return x.k + "/" + x.r + (x.o ? " (" + x.o + ")" : ""); }
+function betterHaul(a, b){ return !b || a.k > b.k || (a.k === b.k && a.r < b.r); }
+function ingameIndex(){
+  var I = {};
+  var get = function(n){
+    var k = String(n || "").trim().toLowerCase(); if(!k) return null;
+    return I[k] = I[k] || { name:String(n).trim(), n:0, tons:0, w4:0, w5:0, best:null, bbi:null, by:{}, teams:{} };
+  };
+  var split = function(x, team){ return x.teams[team || "?"] = x.teams[team || "?"] || { n:0, tons:0, w4:0, w5:0 }; };
+  Object.keys(TEAMS).forEach(function(h){ teamSquad(h).forEach(function(q){ var x = get(q.n); x.name = q.n; split(x, h); }); });
+  scopeCounted("all").forEach(function(m){
+    (m.fifties || []).forEach(function(f){
+      var x = get(f.ign); if(!x) return;
+      var team = sideTeam(m, (m.w || []).indexOf(f.p) >= 0), t = split(x, team);
+      x.n++; t.n++; if(f.r >= 100){ x.tons++; t.tons++; }
+      x.by[f.p] = true;
+      if(!x.best || f.r > x.best.r || (f.r === x.best.r && (f.b || 999) < (x.best.b || 999))) x.best = { r:f.r, b:f.b, no:!!f.no, mk:m.key };
+    });
+    (m.hauls || []).forEach(function(h){
+      var x = get(h.ign); if(!x) return;
+      var won = h.side === "w", team = sideTeam(m, won), t = split(x, team);
+      if(h.k >= 5){ x.w5++; t.w5++; } else { x.w4++; t.w4++; }
+      ((won ? m.w : m.l) || []).forEach(function(p){ x.by[p] = true; });
+      if(betterHaul(h, x.bbi)) x.bbi = { k:h.k, r:h.r, o:h.o, mk:m.key };
+    });
+  });
+  return I;
+}
+// 4- and 5-wicket hauls bowled for a team, by in-game bowler.
+function teamHauls(h){
+  var by = {};
+  teamGames(h, true).forEach(function(g){
+    var m = g.m, P = (g.won ? m.w : m.l) || [];
+    (m.hauls || []).forEach(function(x){
+      if(x.side !== (g.won ? "w" : "l")) return;
+      var name = (x.ign || "").trim(), k = name.toLowerCase();
+      var y = by[k] = by[k] || { name:name || "Not named", named:!!name, w4:0, w5:0, wk:0, best:null, last:null, by:[] };
+      if(x.k >= 5) y.w5++; else y.w4++;
+      y.wk += x.k;
+      if(betterHaul(x, y.best)) y.best = { k:x.k, r:x.r, o:x.o, mk:m.key };
+      P.forEach(function(p){ if(y.by.indexOf(p) < 0) y.by.push(p); });
+      y.last = m.key;
+    });
+  });
+  return Object.keys(by).map(function(k){ return by[k]; })
+    .sort(function(a, b){ return (b.named - a.named) || (b.w5 - a.w5) || (b.w4 - a.w4) || (b.best.k - a.best.k) || (a.best.r - b.best.r); });
+}
+// A player's hauls (as part of the pair that bowled), in the view.
+function haulsFor(p, view){
+  var out = [];
+  scopeCounted(view).forEach(function(m){
+    (m.hauls || []).forEach(function(x){
+      if(((x.side === "w" ? m.w : m.l) || []).indexOf(p) >= 0) out.push({ h:x, m:m });
+    });
+  });
+  return out;
+}
 function careerOf(h){
   var keep = S.statScope; S.statScope = "all";
   try { return statsFor(h); } finally { S.statScope = keep; }
@@ -6421,6 +6588,39 @@ function careerOf(h){
 function teamsBody(){
   var hs = teamHandles();
   if(!hs.length) return '<div class="mnone">No teams on record yet.</div>';
+  var tab = S.teamsTab || "teams";
+  var tabs = '<div class="ptabs" role="tablist">' + [["teams", "Teams"], ["players", "In-game players"]].map(function(x){
+    var on = x[0] === tab;
+    return '<button class="chip' + (on ? " on" : "") + '" type="button" role="tab" aria-selected="' + on + '" data-tstab="' + x[0] + '">' + x[1] + '</button>';
+  }).join("") + '</div>';
+  if(tab === "players") return tabs + ingameTable();
+  return tabs + teamsGrid(hs);
+}
+function ingameTable(){
+  var I = ingameIndex(), rows = Object.keys(I).map(function(k){ return I[k]; });
+  var tname = function(h){ return h === "?" ? "team unknown" : (teamOf(h) || {}).name || h; };
+  rows.sort(function(a, b){ return (b.n + b.w4 + b.w5) - (a.n + a.w4 + a.w5) || b.tons - a.tons || surname(a.name).localeCompare(surname(b.name)); });
+  var done = rows.filter(function(x){ return x.n || x.w4 || x.w5; }), rest = rows.length - done.length;
+  if(!S.igAll && done.length) rows = done;
+  return '<p class="mnote">Every in-game cricketer in our squads, with one record across the whole league &mdash; whichever team he made it for. ' +
+      'The line under each name splits it by team; squads he&rsquo;s in with nothing yet show plain.</p>' +
+    '<div class="tlwrap"><table class="mtab tmtab igtab" data-sort-key="ingame"><thead><tr><th class="tl">Player</th><th>50+</th><th>100s</th><th>4w</th><th>5w</th>' +
+    '<th data-label="Best">Best</th><th data-label="Best bowling">BBI</th></tr></thead><tbody>' +
+    rows.map(function(x){
+      var parts = Object.keys(x.teams).map(function(h){
+        var t = x.teams[h], made = madeParts(t);
+        return '<span class="igt' + (made.length ? ' on' : '') + '">' + esc(tname(h)) + (made.length ? ' ' + made.join(', ') : '') + '</span>';
+      }).join("");
+      return '<tr><td class="tl" data-v="' + esc(surname(x.name)) + '"><b class="tm-bat">' + esc(x.name) + '</b><span class="igsplit">' + parts + '</span></td>' +
+        '<td data-v="' + x.n + '">' + (x.n || '&middot;') + '</td><td data-v="' + x.tons + '">' + (x.tons || '&middot;') + '</td>' +
+        '<td data-v="' + x.w4 + '">' + (x.w4 || '&middot;') + '</td><td data-v="' + x.w5 + '">' + (x.w5 || '&middot;') + '</td>' +
+        '<td data-v="' + (x.best ? x.best.r : -1) + '">' + (x.best ? '<button class="golink" type="button" data-go="' + esc(x.best.mk) + '">' + x.best.r + (x.best.no ? '*' : '') + '</button>' : '&mdash;') + '</td>' +
+        '<td data-v="' + (x.bbi ? x.bbi.k * 1000 - x.bbi.r : -1) + '">' + (x.bbi ? '<button class="golink" type="button" data-go="' + esc(x.bbi.mk) + '">' + x.bbi.k + '/' + x.bbi.r + '</button>' : '&mdash;') + '</td></tr>';
+    }).join("") + '</tbody></table></div>' +
+    (done.length && rest ? '<div class="cardacts"><button class="chip" type="button" data-igall="1">' +
+      (S.igAll ? 'Only those with a milestone' : 'Show the other ' + rest + ' squad players') + '</button></div>' : '');
+}
+function teamsGrid(hs){
   var loose = teamlessFifties();
   return '<div class="teamgrid" id="teamGrid">' + hs.map(function(h){
     var t = teamOf(h), s = careerOf(h), bat = teamBatters(h).filter(function(x){ return x.named; })[0];
@@ -6449,8 +6649,13 @@ function renderTeamModal(){
   var h = S.teamH, t = teamOf(h);
   if(!t){ closeModal(); return; }
   $("modal").hidden = false;
-  var s = careerOf(h), bats = teamBatters(h), named = {}, g = teamGames(h), gw = g.filter(function(x){ return x.won; }).length;
-  bats.forEach(function(x){ if(x.named) named[x.name.toLowerCase()] = x; });
+  var s = careerOf(h), bats = teamBatters(h), hauls = teamHauls(h), named = {}, g = teamGames(h), gw = g.filter(function(x){ return x.won; }).length;
+  var IG = ingameIndex();
+  var slot = function(k){ return named[k] = named[k] || { here:false, n:0, tons:0, w4:0, w5:0, all:IG[k] || null }; };
+  bats.forEach(function(x){ if(x.named){ var y = slot(x.name.toLowerCase()); y.here = true; y.n += x.n; y.tons += x.tons; } });
+  hauls.forEach(function(x){ if(x.named){ var y = slot(x.name.toLowerCase()); y.here = true; y.w4 += x.w4; y.w5 += x.w5; } });
+  Object.keys(IG).forEach(function(k){ if(IG[k].n || IG[k].w4 || IG[k].w5) slot(k); });
+  var w4 = hauls.reduce(function(a, x){ return a + x.w4; }, 0), w5 = hauls.reduce(function(a, x){ return a + x.w5; }, 0);
   var f50 = bats.reduce(function(a, x){ return a + x.n; }, 0), f100 = bats.reduce(function(a, x){ return a + x.tons; }, 0);
   var html = '<div class="backbar"><button class="chip" type="button" data-tool="teams">&lsaquo; Teams</button></div>' +
     '<div class="mhead tm-head">' + teamCrest(h, true) +
@@ -6458,19 +6663,20 @@ function renderTeamModal(){
       '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
       (g.length ? '<div class="mrec"><b>' + gw + '&ndash;' + (g.length - gw) + '</b><span>as a team</span></div>' : '') + '</div>';
 
-  html += '<div class="stats">' +
+  html += '<div class="stats stats5">' +
     statCard("Matches as " + esc(t.name), g.length || null, g.length ? "recorded with the result" : "none recorded yet", false) +
     statCard("50+ scores", f50, "by its batters, whoever of us made them", false) +
     statCard("Hundreds", f100, null, false) +
-    statCard("Batters with a 50+", bats.filter(function(x){ return x.named; }).length, null, false) +
+    statCard("4-wicket hauls", w4, null, false) +
+    statCard("5-wicket hauls", w5, null, false) +
     '</div>';
 
   var tab = S.teamTab || "xi";
-  html += '<div class="ptabs tm-tabs" role="tablist" aria-label="' + esc(t.name) + '">' + [["xi", "Playing XI"], ["squad", "Full squad"], ["bats", "50+ makers"]].map(function(x){
+  html += '<div class="ptabs tm-tabs" role="tablist" aria-label="' + esc(t.name) + '">' + [["xi", "Playing XI"], ["squad", "Full squad"], ["bats", "Milestones"]].map(function(x){
     var on = x[0] === tab;
     return '<button class="chip' + (on ? " on" : "") + '" type="button" role="tab" aria-selected="' + on + '" data-ttab="' + x[0] + '">' + x[1] + '</button>';
   }).join("") + '</div>';
-  html += tab === "xi" ? teamSheet(h, named) : tab === "squad" ? teamSquadList(h, named) : teamBatTable(h, bats);
+  html += tab === "xi" ? teamSheet(h, named) : tab === "squad" ? teamSquadList(h, named) : teamBatTable(h, bats) + teamHaulTable(h, hauls);
 
   html += '<div class="hnav">' + teamHandles().map(function(x){
     return '<button class="chip' + (x === h ? " on" : "") + '" type="button" data-team="' + esc(x) + '">' + esc(teamOf(x).name) + '</button>';
@@ -6484,8 +6690,16 @@ function renderTeamModal(){
   resetModalScroll();
 }
 // what a squad member has made, for the right-hand column
+// "2 × 50+ · 1 × 5w", plus his record across every team when it differs.
+function madeParts(x){
+  if(!x) return [];
+  return [x.n ? x.n + ' &times; 50+' : '', x.tons ? x.tons + ' &times; 100' : '', x.w4 ? x.w4 + ' &times; 4w' : '', x.w5 ? x.w5 + ' &times; 5w' : ''].filter(Boolean);
+}
 function teamMade(x){
-  return x ? x.n + ' &times; 50+' + (x.tons ? ' &middot; ' + x.tons + ' &times; 100' : '') : '';
+  if(!x) return '';
+  var here = madeParts(x.here ? x : null), all = madeParts(x.all);
+  var same = x.all && x.here && x.all.n === x.n && x.all.tons === x.tons && x.all.w4 === x.w4 && x.all.w5 === x.w5;
+  return here.join(' &middot; ') + (all.length && !same ? '<i class="allc">' + (here.length ? ' &middot; ' : '') + 'all teams: ' + all.join(', ') + '</i>' : '');
 }
 function roleTag(role){ return role ? '<abbr class="rtg r-' + role.toLowerCase() + '" title="' + esc(ROLE_NAME[role] || role) + '">' + esc(role) + '</abbr>' : ''; }
 function markers(t, n){
@@ -6512,7 +6726,7 @@ function teamSheet(h, named){
         (t.keeper ? '<span>Wicketkeeper</span><b>' + esc(t.keeper) + '</b>' : '') + '</div></div>' +
     '<ol class="ts-xi">' + xi.map(function(x){
       var m = named[x.n.toLowerCase()];
-      return '<li class="' + (m ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '"><span class="ts-no">' + x.order + '</span>' +
+      return '<li class="' + (m && m.here ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '"><span class="ts-no">' + x.order + '</span>' +
         '<span class="ts-n">' + esc(x.n) + markers(t, x.n) + (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + '</span>' + roleTag(x.role) +
         '<span class="ts-made">' + teamMade(m) + '</span></li>';
     }).join("") + '</ol>' +
@@ -6528,7 +6742,7 @@ function teamSheet(h, named){
       '</div>' : '') +
     (res.length ? '<div class="ts-res"><span class="ts-rl">Reserves</span><ul>' + res.slice().sort(function(a, b){ return surname(a.n).localeCompare(surname(b.n)); })
       .map(function(x){ var m = named[x.n.toLowerCase()];
-        return '<li class="' + (m ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '">' + esc(x.n) + markers(t, x.n) +
+        return '<li class="' + (m && m.here ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '">' + esc(x.n) + markers(t, x.n) +
           (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + roleTag(x.role) +
           (m ? '<span class="ts-made">' + teamMade(m) + '</span>' : '') + '</li>'; })
       .join("") + '</ul></div>' : '') +
@@ -6546,17 +6760,33 @@ function teamSquadList(h, named){
     '<div class="sqgroups">' + groups.map(function(g){
       return '<div class="sqg"><h5>' + (g.r ? ROLE_GROUP[g.r] : "Others") + '<i>' + g.list.length + '</i></h5><ul>' + g.list.map(function(x){
         var m = named[x.n.toLowerCase()];
-        return '<li class="' + (x.xi ? "inxi" : "") + (m ? " has" : "") + '">' + (x.xi ? '<span class="xidot" title="In the XI"></span>' : '<span class="xidot off"></span>') +
+        return '<li class="' + (x.xi ? "inxi" : "") + (m && m.here ? " has" : "") + '">' + (x.xi ? '<span class="xidot" title="In the XI"></span>' : '<span class="xidot off"></span>') +
           '<span class="sq-n">' + esc(x.n) + markers(t, x.n) + (st.injured[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(st.injured[x.n])) + '">inj</span>' : '') + '</span>' +
           (m ? '<span class="sq-s">' + teamMade(m) + '</span>' : '') + '</li>';
       }).join("") + '</ul></div>';
     }).join("") + '</div>';
 }
+function teamHaulTable(h, hauls){
+  var t = teamOf(h);
+  var head = sectionTitle("4- and 5-wicket hauls", "duo", "Bowled for " + t.name);
+  if(!hauls.length) return head + '<div class="mnone">No 4-wicket hauls for ' + esc(t.name) + ' yet.</div>';
+  return head + '<div class="tlwrap"><table class="mtab tmtab" data-sort-key="team-hauls"><thead><tr><th class="tl">Bowler</th><th>4w</th><th>5w</th>' +
+    '<th data-label="Best">Best</th><th class="tl" data-label="Bowled by">Bowled by</th><th class="tl" data-label="Last">Last</th></tr></thead><tbody>' +
+    hauls.map(function(x){
+      var b = x.best;
+      return '<tr><td class="tl" data-v="' + esc(x.name.toLowerCase()) + '">' + (x.named ? '<b class="tm-bat">' + esc(x.name) + '</b>' : '<i class="tm-unnamed">Not named</i>') + '</td>' +
+        '<td data-v="' + x.w4 + '">' + x.w4 + '</td><td data-v="' + x.w5 + '">' + x.w5 + '</td>' +
+        '<td data-v="' + (b.k * 1000 - b.r) + '"><button class="golink" type="button" data-go="' + esc(b.mk) + '">' + b.k + '/' + b.r + (b.o ? '<em class="sfx">(' + esc(b.o) + ')</em>' : '') + '</button></td>' +
+        '<td class="tl" data-v="' + esc(x.by.map(realName).join(" ").toLowerCase()) + '">' + plinks(x.by, "ball") + '</td>' +
+        '<td class="tl">' + matchLink(x.last) + '</td></tr>';
+    }).join("") + '</tbody></table></div>' +
+    '<p class="mnote">A haul is credited to both of the pair that bowled, and to the one in-game bowler, for this team only. 4w counts hauls of exactly four; 5w, five or more.</p>';
+}
 function teamBatTable(h, bats){
   var t = teamOf(h), sq = teamSquad(h), inSq = {};
   sq.forEach(function(x){ inSq[x.n.toLowerCase()] = true; });
-  if(!bats.length) return '<div class="mnone">No 50+ scores for ' + esc(t.name) + ' yet.</div>';
-  return '<div class="tlwrap"><table class="mtab tmtab" data-sort-key="team-bats"><thead><tr><th class="tl">Batter</th><th>50+</th><th>100s</th>' +
+  if(!bats.length) return sectionTitle("50+ scores", "solo", "Made for " + t.name) + '<div class="mnone">No 50+ scores for ' + esc(t.name) + ' yet.</div>';
+  return sectionTitle("50+ scores", "solo", "Made for " + t.name) + '<div class="tlwrap"><table class="mtab tmtab" data-sort-key="team-bats"><thead><tr><th class="tl">Batter</th><th>50+</th><th>100s</th>' +
       '<th data-label="Best">Best</th><th data-label="SR">SR</th><th class="tl" data-label="Made by">Made by</th><th class="tl" data-label="Last">Last</th></tr></thead><tbody>' +
       bats.map(function(x){
         var b = x.best, off = sq.length && x.named && !inSq[x.name.toLowerCase()];
@@ -6913,6 +7143,7 @@ function normalize(id, m){
     bf:m.bf || null, dls:m.dls || null, ff: !!m.ff, pitch: m.pitch || null,
     tw: m.tw ? canon(m.tw) : null, tl: m.tl ? canon(m.tl) : null,
     xw: m.xw ? m.xw.slice() : null, xl: m.xl ? m.xl.slice() : null,
+    hauls: m.hauls ? m.hauls.map(function(x){ return { side: x.side === "l" ? "l" : "w", ign: x.ign || "", k:x.k, r:x.r, o: x.o || "" }; }) : null,
     fifties: m.fifties ? m.fifties.map(function(f){
       return { p:canon(f.p), r:f.r, b:f.b, m: f.m ? canon(f.m) : "", ign:f.ign || "", no: !!f.no };
     }) : null,
