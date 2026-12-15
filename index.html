@@ -521,7 +521,21 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 .tcrest .cr-out{fill:var(--gold)}
 .tcrest .cr-in{fill:#17191e}
 .tcrest text{font-family:'Teko',sans-serif;font-weight:700;fill:var(--gold);letter-spacing:.02em}
-.teamcard:hover .tcrest .cr-in{fill:#22132b}
+/* on hover, a team card takes its own colours instead of the page's */
+html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-visible,
+.mbox .hcard.teamcard:hover,.mbox .hcard.teamcard:focus-visible{
+  background:repeating-linear-gradient(112deg,rgba(255,255,255,.04) 0 1px,rgba(0,0,0,0) 1px 4px),
+             repeating-linear-gradient(68deg,rgba(0,0,0,.12) 0 1px,rgba(0,0,0,0) 1px 5px),
+             linear-gradient(158deg,var(--tp) 0%,var(--tp) 40%,var(--tp2) 100%);
+  border-color:var(--ts);
+  box-shadow:0 0 0 1px var(--ts),0 14px 32px rgba(0,0,0,.55),0 0 26px var(--tglow)}
+.mbox .teamcard:hover .hv,.mbox .teamcard:focus-visible .hv{color:var(--tname)}
+.mbox .teamcard:hover .ht,.mbox .teamcard:hover .hs,.mbox .teamcard:hover .hgo,.mbox .teamcard:hover .tm-hand b,
+.mbox .teamcard:focus-visible .ht,.mbox .teamcard:focus-visible .hs,.mbox .teamcard:focus-visible .hgo{color:var(--tink)}
+.mbox .teamcard:hover .hs,.mbox .teamcard:focus-visible .hs{opacity:.88}
+.mbox .teamcard:hover .tcrest .cr-out,.mbox .teamcard:focus-visible .tcrest .cr-out{fill:var(--ts)}
+.mbox .teamcard:hover .tcrest .cr-in,.mbox .teamcard:focus-visible .tcrest .cr-in{fill:var(--tp2)}
+.mbox .teamcard:hover .tcrest text,.mbox .teamcard:focus-visible .tcrest text{fill:var(--tcrt)}
 .tm-head{display:flex;align-items:center;gap:16px}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
@@ -1321,16 +1335,18 @@ const ROSTER = [
 const OLD_HANDLES = { "chrisp4two":"chrispfor2" };
 
 // Each player's in-game side, keyed by handle. squad: the in-game cricketers
-// on it, as you'd type them under "Played as" (fill in as they come). A player
+// on it, as you'd type them under "Played as" (fill in as they come).
+// colours: [primary, secondary] — the card fills with the primary on hover in
+// the Teams pop-up, with the secondary for its edge, crest and name. A player
 // with no entry here simply has no team shown.
 const TEAMS = {
-  chrispfor2:     { name:"Prevengers",          squad:[] },
-  milneristan:    { name:"Wushang",             squad:[] },
-  zombdapro:      { name:"Gooner",              squad:[] },
-  loiteringmedic: { name:"KolkataKnightRiders", squad:[] },
-  partialcost:    { name:"Daddy's Army",        squad:[] },
-  northwestlease: { name:"Naughty",             squad:[] },
-  ninjaadarsh:    { name:"Delhi Capitals",      squad:[] }
+  chrispfor2:     { name:"Prevengers",          colours:["#0B1F4D", "#2FD4F0"], squad:[] },  // navy, cyan
+  milneristan:    { name:"Wushang",             colours:["#F07A1A", "#111111"], squad:[] },  // orange, black
+  zombdapro:      { name:"Gooner",              colours:["#C8102E", "#FFD400"], squad:[] },  // red, yellow
+  loiteringmedic: { name:"KolkataKnightRiders", colours:["#3A1D6E", "#B18CFF"], squad:[] },  // purple, violet
+  partialcost:    { name:"Daddy's Army",        colours:["#F5C518", "#111111"], squad:[] },  // yellow, black
+  northwestlease: { name:"Naughty",             colours:["#F5C518", "#111111"], squad:[] },  // yellow, black
+  ninjaadarsh:    { name:"Delhi Capitals",      colours:["#D21F2B", "#1F4FBF"], squad:[] }   // red, blue
 };
 
 /* ═════════════════════ end of editable block ══════════════════ */
@@ -5979,6 +5995,26 @@ function ratingsBody(){
    numbers are its owner's career numbers; its batters are the in-game names
    logged under "Played as" with each 50+ score. */
 function teamOf(h){ return h && TEAMS[h] ? TEAMS[h] : null; }
+// A team's colours as CSS variables for its card. Text on the primary is white
+// or near-black, whichever reads better; the secondary is used for the name and
+// crest lettering only where it stands out enough against what's behind it.
+function teamVars(h){
+  var t = teamOf(h); if(!t || !t.colours) return "";
+  var rgb = function(x){ x = x.replace("#", ""); if(x.length === 3) x = x.replace(/./g, "$&$&");
+    return [0, 2, 4].map(function(i){ return parseInt(x.substr(i, 2), 16); }); };
+  var lum = function(c){ return c.map(function(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+    .reduce(function(a, v, i){ return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0); };
+  var con = function(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  var hex = function(c){ return "#" + c.map(function(v){ return ("0" + Math.round(v).toString(16)).slice(-2); }).join(""); };
+  var P = rgb(t.colours[0]), Sx = rgb(t.colours[1] || t.colours[0]);
+  var P2 = P.map(function(v){ return v * 0.6; });                       // the primary, deepened, for the gradient and crest
+  var ink = con(P, [255, 255, 255]) >= con(P, [17, 17, 17]) ? "#FFFFFF" : "#111111";
+  var ink2 = con(P2, [255, 255, 255]) >= con(P2, [17, 17, 17]) ? "#FFFFFF" : "#111111";
+  return "--tp:" + hex(P) + ";--tp2:" + hex(P2) + ";--ts:" + hex(Sx) + ";--tink:" + ink +
+    ";--tname:" + (con(Sx, P) >= 3 ? hex(Sx) : ink) +
+    ";--tcrt:" + (con(Sx, P2) >= 3 ? hex(Sx) : ink2) +
+    ";--tglow:rgba(" + Sx.join(",") + ",.38)";
+}
 function teamHandles(){
   return Object.keys(TEAMS).sort(function(a, b){ return eloOf(b) - eloOf(a) || realName(a).localeCompare(realName(b)); });
 }
@@ -6024,7 +6060,7 @@ function teamsBody(){
   return '<div class="teamgrid" id="teamGrid">' + hs.map(function(h){
     var t = teamOf(h), s = careerOf(h), bat = teamBatters(h).filter(function(x){ return x.named; })[0];
     var rec = s.m ? s.w + "&ndash;" + s.l + " &middot; " + s.pcw.toFixed(1) + " PCW" : "yet to play";
-    return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '">' +
+    return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '" style="' + teamVars(h) + '">' +
       '<span class="tm-top">' + teamCrest(h) + '<span class="tm-id"><span class="hv tm-name">' + esc(t.name).replace(/([a-z])([A-Z])/g, "$1<wbr>$2") + '</span>' +
         '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span></span>' +
       '<span class="hs">' + rec + (S.elo && S.elo.n[h] ? ' &middot; rating ' + Math.round(eloOf(h)).toLocaleString() : '') +
