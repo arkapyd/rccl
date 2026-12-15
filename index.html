@@ -539,6 +539,36 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .tm-head{display:flex;align-items:center;gap:16px}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
+.injtag{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:#C8323F;border-radius:2px;padding:1px 5px;vertical-align:1px}
+.ts-xi li.hurt .ts-n,.ts-res li.hurt{opacity:.75}
+.ts-inj{padding:12px 18px 14px;border-top:1px dashed rgba(255,255,255,.08)}
+.inj-now{list-style:none;margin:8px 0 4px;padding:0}
+.inj-now li{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--lilac);padding:4px 0}
+.inj-now b{color:var(--white)}
+.inj-none{margin:8px 0 4px;font-size:12.5px;color:var(--lilac-dim)}
+.inj-log{margin:6px 0 0;font-size:11.5px;color:var(--lilac-dim);line-height:1.6}
+.inj-log b{font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-right:6px}
+/* the XI in the result form */
+.xipanel{margin:6px 0 2px}
+.xi-line{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--lilac)}
+.xi-l{font-size:9px;font-weight:800;letter-spacing:.18em;color:var(--lilac-dim)}
+.xi-s{flex:1 1 auto;min-width:0}
+.xi-warn{font-style:normal;color:#ff8f8f;font-weight:700}
+.xi-tog,.xi-reset{background:none;border:0;cursor:pointer;font:inherit;font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);padding:4px 6px;border-radius:2px}
+.xi-tog:hover,.xi-reset:hover{background:rgba(255,228,99,.1)}
+.xi-reset{margin-left:auto;color:var(--lilac-dim)}
+.xi-grid{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}
+.xi-bl{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--lilac-dim)}
+.xi-bl span{letter-spacing:.04em;text-transform:none;font-weight:600;color:var(--gold)}
+.xc{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.04);border:1px solid transparent;border-radius:2px;color:var(--white);
+  font:inherit;font-size:11.5px;padding:4px 7px;cursor:pointer;transition:background .12s ease,border-color .12s ease}
+.xc i{font-style:normal;font-family:'Teko',sans-serif;font-size:14px;line-height:1;color:var(--gold)}
+.xc:hover{border-color:var(--frame-lit)}
+.xc.on{background:rgba(255,228,99,.16);border-color:var(--gold)}
+.bench .xc{color:var(--lilac)}
+.xc.hurt{border-color:rgba(255,90,90,.6)}
+.xc b{font-size:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:#C8323F;border-radius:2px;padding:0 4px}
+.xc:disabled{opacity:.45;cursor:not-allowed}
 .side-team{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
 .side-team span{font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--lilac-dim);white-space:nowrap}
 .side-team select{flex:1 1 auto;min-width:0;font-size:12.5px;padding:6px 8px}
@@ -1377,6 +1407,16 @@ const ROSTER = [
 // Retired handles still in old results, translated on read. (Old results
 // logged under a real name are translated too — that's built from ROSTER.)
 const OLD_HANDLES = { "chrisp4two":"chrispfor2" };
+
+// Injuries, for teams with a playing XI. From INJURIES_FROM on, after every
+// INJURY_EVERY matches a team plays, between INJURY_MIN and INJURY_MAX of the
+// XI it just fielded are injured, each missing the team's next 1 to INJURY_OUT
+// matches. Nobody is injured more than INJURY_CAP times in any INJURY_WINDOW
+// matches they play for the same team (a player's record is kept per team).
+// Draws are random but fixed: everyone sees the same injuries.
+const INJURIES_FROM = "2026-12-15";
+const INJURY_EVERY = 3, INJURY_MIN = 1, INJURY_MAX = 2, INJURY_OUT = 3;
+const INJURY_CAP = 2, INJURY_WINDOW = 10;
 
 // Each player's in-game side, keyed by handle.
 //   colours  [primary, secondary]: the card fills with the primary on hover in
@@ -4277,6 +4317,7 @@ function renderEntry(){
         '<select id="' + p2 + '" aria-label="' + (t === "A" ? "Left" : "Right") + ' pair, second player">' + opts + '</select>' +
       '</div>' +
       '<label class="side-team"><span>Playing as</span><select id="t' + t + '" aria-label="Team this pair played as"></select></label>' +
+      '<div class="xipanel" id="xi' + t + '" hidden></div>' +
       '<div class="fields">' +
         '<label class="field"><span>Runs</span><input class="n" type="number" min="0" id="r' + t + '"></label>' +
         '<label class="field"><span>Wkts</span><input class="n" type="number" min="0" max="10" id="k' + t + '"></label>' +
@@ -4361,8 +4402,11 @@ function renderEntry(){
     }
     S.fifties = (editing.fifties || []).map(function(f){ return { p:f.p, r:f.r, b:f.b, ign:f.ign || "", no: !!f.no }; });
     S.formTeams = { A: editing.tw || "", B: editing.tl || "" };
+    S.formXI = {};
+    if(editing.tw && editing.xw) S.formXI.A = { team:editing.tw, xi:editing.xw.slice() };
+    if(editing.tl && editing.xl) S.formXI.B = { team:editing.tl, xi:editing.xl.slice() };
   } else {
-    S.formTeams = { A:"", B:"" };
+    S.formTeams = { A:"", B:"" }; S.formXI = {};
     S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = [];
     ["a1","a2","b1","b2"].forEach(function(id,k){ $(id).selectedIndex = Math.min(k, PLAYERS.length - 1); });
     $("played").value = todayISO();
@@ -4389,7 +4433,7 @@ function renderEntry(){
   };
 
   ["a1","a2","b1","b2"].forEach(function(id){ $(id).onchange = function(){ fillTeamPicks(); renderFiftyList(); refresh(); }; });
-  ["A","B"].forEach(function(t){ $("t" + t).onchange = function(){ S.formTeams[t] = this.value; renderFiftyList(); }; });
+  ["A","B"].forEach(function(t){ $("t" + t).onchange = function(){ S.formTeams[t] = this.value; renderXiPanels(); renderFiftyList(); }; });
   fillTeamPicks();
   ["rA","kA","oA","rB","kB","oB","rSA","kSA","rSB","kSB","dlsN1","dlsN2"].forEach(function(id){
     if($(id)) $(id).oninput = refresh;
@@ -4480,6 +4524,7 @@ function refreshMeta(){
 
 function clearForm(){
   ["rA","kA","oA","rB","kB","oB","rSA","kSA","rSB","kSB"].forEach(function(id){ if($(id)) $(id).value = ""; });
+  S.formXI = {}; S.xiSel = null; S.xiOpen = {}; renderXiPanels();
   S.formBF = null; S.formFF = null; S.formPitch = null; S.dlsOpen = false; S.dlsMode = "chase"; S.fifties = [];
   paintPitch();
   if($("soBox")) $("soBox").hidden = true;
@@ -4515,8 +4560,65 @@ function fillTeamPicks(){
     sel.innerHTML = '<option value="">' + (own.length ? "Work it out" : "No team on record") + '</option>' + own.map(function(p){
       return '<option value="' + esc(p) + '"' + (p === cur ? " selected" : "") + '>' + esc(teamOf(p).name) + ' (' + esc(realName(p)) + ')</option>';
     }).join("");
+    if(!cur && own.length === 1){ cur = own[0]; sel.value = cur; }      // only one team it can be
     sel.disabled = !own.length;
     if(S.formTeams) S.formTeams[t] = cur;
+  });
+  renderXiPanels();
+}
+/* The XI a pair takes into the match, under its "Playing as". It starts as the
+   team's last XI; tap a player in the XI and then one on the bench (or the other
+   way round) to swap them — the new man bats in the same slot. Injured players
+   are flagged, can't come in, and must be swapped out before the result saves. */
+function formXiState(t){
+  var team = $("t" + t) && $("t" + t).value;
+  if(!team || !xiNames(team).length) return null;
+  var ed = editingMatch(), st = injuryState(team, ed ? ed.key : null);
+  S.formXI = S.formXI || {};
+  if(!S.formXI[t] || S.formXI[t].team !== team) S.formXI[t] = { team:team, xi:st.xi.slice() };
+  S.formXI[t].base = st.xi; S.formXI[t].injured = st.injured;
+  return S.formXI[t];
+}
+function renderXiPanels(){
+  ["A","B"].forEach(function(t){
+    var box = $("xi" + t); if(!box) return;
+    var F = formXiState(t);
+    if(!F){ box.hidden = true; box.innerHTML = ""; return; }
+    var inj = F.injured, sel = S.xiSel && S.xiSel.t === t ? S.xiSel : null;
+    var changes = F.xi.filter(function(p){ return F.base.indexOf(p) < 0; }).length;
+    var hurtIn = F.xi.filter(function(p){ return inj[p]; });
+    S.xiOpen = S.xiOpen || {};
+    var open = S.xiOpen[t] || hurtIn.length > 0;
+    var bench = teamSquad(F.team).map(function(x){ return x.n; }).filter(function(n){ return F.xi.indexOf(n) < 0; })
+      .sort(function(a, b){ return surname(a).localeCompare(surname(b)); });
+    var chip = function(p, where, i){
+      var on = sel && sel.p === p, hurt = inj[p];
+      return '<button type="button" class="xc' + (on ? " on" : "") + (hurt ? " hurt" : "") + '" data-xw="' + where + '" data-xp="' + esc(p) + '"' +
+        (hurt && where === "b" ? ' disabled title="' + esc(injuredWord(hurt)) + '"' : hurt ? ' title="Injured, ' + esc(injuredWord(hurt)) + ' — swap him out"' : '') + '>' +
+        (where === "x" ? '<i>' + (i + 1) + '</i>' : '') + esc(p) + (hurt ? '<b>inj</b>' : '') + '</button>';
+    };
+    box.hidden = false;
+    box.innerHTML = '<div class="xi-line"><span class="xi-l">XI</span><span class="xi-s">' +
+        (hurtIn.length ? '<em class="xi-warn">' + hurtIn.map(esc).join(", ") + ' injured &mdash; swap out</em>'
+                       : changes ? changes + ' change' + (changes === 1 ? '' : 's') + ' from last game' : 'as last game') + '</span>' +
+        '<button type="button" class="xi-tog" data-xt="' + t + '">' + (open ? 'Done' : 'Change') + '</button></div>' +
+      (open ? '<div class="xi-grid">' + F.xi.map(function(p, i){ return chip(p, "x", i); }).join("") + '</div>' +
+              '<div class="xi-bl">Bench' + (sel ? ' &middot; <span>now tap ' + (sel.w === "x" ? 'a bench player' : 'the man he replaces') + '</span>' : '') +
+                (changes ? '<button type="button" class="xi-reset" data-xr="' + t + '">Undo changes</button>' : '') + '</div>' +
+              '<div class="xi-grid bench">' + bench.map(function(p){ return chip(p, "b"); }).join("") + '</div>' : '');
+    each(box, "[data-xt]", function(b){ b.onclick = function(){ S.xiOpen[t] = !open; S.xiSel = null; renderXiPanels(); }; });
+    each(box, "[data-xr]", function(b){ b.onclick = function(){ F.xi = F.base.slice(); S.xiSel = null; renderXiPanels(); renderFiftyList(); }; });
+    each(box, "[data-xp]", function(b){
+      b.onclick = function(){
+        var p = b.dataset.xp, w = b.dataset.xw;
+        if(sel && sel.p === p){ S.xiSel = null; }
+        else if(sel && sel.w !== w){
+          var out = w === "x" ? p : sel.p, inn = w === "x" ? sel.p : p;
+          F.xi[F.xi.indexOf(out)] = inn; S.xiSel = null; renderFiftyList();
+        } else S.xiSel = { t:t, p:p, w:w };
+        renderXiPanels();
+      };
+    });
   });
 }
 function renderFiftyList(){
@@ -4528,9 +4630,10 @@ function renderFiftyList(){
     var seen = {}, names = [];
     var side = picks.indexOf(p) < 2 ? picks.slice(0, 2) : picks.slice(2), tsel = $(picks.indexOf(p) < 2 ? "tA" : "tB");
     var teams = tsel && tsel.value ? [tsel.value] : side.filter(function(x){ return !!teamOf(x); });
+    var xiNow = S.formXI && S.formXI[picks.indexOf(p) < 2 ? "A" : "B"];
     var used = [];
     scopeCounted("all").forEach(function(m){ (m.fifties || []).forEach(function(f){ if(f.p === p && f.ign) used.push(f.ign); }); });
-    teams.reduce(function(a, o){ return a.concat(teamSquad(o).map(function(x){ return x.n; })); }, []).concat(used).forEach(function(n){
+    (xiNow && xiNow.xi ? xiNow.xi : []).concat(teams.reduce(function(a, o){ return a.concat(teamSquad(o).map(function(x){ return x.n; })); }, [])).concat(used).forEach(function(n){
       var k = String(n).trim().toLowerCase(); if(k && !seen[k]){ seen[k] = true; names.push(n); }
     });
     return '<datalist id="ign-' + esc(p) + '">' + names.map(function(n){ return '<option value="' + esc(n) + '">'; }).join("") + '</datalist>';
@@ -4891,6 +4994,17 @@ function commit(forced, dlsInfo){
     var ks = Object.keys(seen);
     if(ks.length > 1) teamFor[t] = "clash:" + ks.map(function(o){ return seen[o] + " is " + teamOf(o).name; }).join(", ");
   });
+  var xiFor = {};
+  for(var xs = 0; xs < 2; xs++){
+    var tt = ["A","B"][xs], F = teamFor[tt] ? formXiState(tt) : null;
+    if(!F) continue;
+    var hurt = F.xi.filter(function(p){ return F.injured[p]; });
+    if(hurt.length){ say(hurt.join(" & ") + (hurt.length === 1 ? " is" : " are") + " injured: swap " + (hurt.length === 1 ? "him" : "them") + " out of the " + teamOf(F.team).name + " XI.", true); return; }
+    var notIn = valid.filter(function(vf){ return (tt === "A" ? A : B).indexOf(vf.p) >= 0 && vf.ign &&
+      !F.xi.some(function(n){ return n.toLowerCase() === vf.ign.trim().toLowerCase(); }); })[0];
+    if(notIn){ say(notIn.ign + " isn’t in the " + teamOf(F.team).name + " XI for this match. Swap him in first, or fix the name.", true); return; }
+    xiFor[tt] = F.xi.slice();
+  }
   var clashT = ["A","B"].filter(function(t){ return String(teamFor[t]).indexOf("clash:") === 0; })[0];
   if(clashT){ say("A pair bats with one team, but " + teamFor[clashT].slice(6) + ". Set “Playing as” for this pair.", true); return; }
 
@@ -4898,6 +5012,10 @@ function commit(forced, dlsInfo){
   var over = [["A", scA, A], ["B", scB, B]].filter(function(x){ return x[1] && x[1].r !== undefined && x[1].r !== null && sideRuns[x[0]] > x[1].r; })[0];
   if(over){ say(over[2].join(" & ") + "’s 50+ scores add up to " + sideRuns[over[0]] + ", more than their total of " + over[1].r + ".", true); return; }
   if(valid.length) rec.fifties = valid;
+  if(xiFor.A || xiFor.B){
+    var xa = xiFor.A || null, xb = xiFor.B || null;
+    if(side === "A"){ if(xa) rec.xw = xa; if(xb) rec.xl = xb; } else { if(xb) rec.xw = xb; if(xa) rec.xl = xa; }
+  }
 
   // Seeds are frozen when the final is first logged, so later edits to
   // league matches can't rewrite who was seeded what.
@@ -4920,6 +5038,12 @@ function commit(forced, dlsInfo){
     if(isF){ S.formType = "regular"; S.entryKey = null; }
     render();
     if(!wasEdit && !isF) clearForm();
+    var news = [rec.tw, rec.tl].filter(Boolean).map(function(h){
+      var st = injuryState(h), games = teamGames(h), last = games.length ? games[games.length - 1].m.key : null;
+      var fresh = st.log.filter(function(x){ return x.mk === last; });
+      return fresh.length ? teamOf(h).name + ": " + fresh.map(function(x){ return x.p + " injured, out " + x.games + (x.games === 1 ? " game" : " games"); }).join("; ") : "";
+    }).filter(Boolean);
+    if(news.length) note += " " + news.join(" · ") + ".";
     say(note);
     offerUndo(note, function(){ return putMatches(undoOps); });
   };
@@ -4958,7 +5082,7 @@ function commit(forced, dlsInfo){
 function rawMatch(m){
   if(!m) return null;
   var out = {};
-  ["d","ts","w","l","sw","sl","sow","sol","bf","dls","pitch","seeds","tw","tl"].forEach(function(k){
+  ["d","ts","w","l","sw","sl","sow","sol","bf","dls","pitch","seeds","tw","tl","xw","xl"].forEach(function(k){
     if(m[k] !== null && m[k] !== undefined && m[k] !== "") out[k] = m[k];
   });
   if(m.ff) out.ff = true;
@@ -6185,6 +6309,57 @@ function sideTeam(m, won){
   });
   return clash ? null : pick;
 }
+/* ───────── injuries ─────────
+   Walks a team's matches in order. The XI each match used is the one recorded
+   with it, or else the last one fielded (the TEAMS list to begin with). Counting
+   only matches from INJURIES_FROM: every INJURY_EVERY-th match, a fixed-random
+   draw (seeded by team and match, so it never changes) injures some of that
+   XI; each then misses the team's next few matches. beforeKey stops just
+   short of a match, to show the state going into it. */
+function seeded(str){
+  var h = 1779033703 ^ str.length;
+  for(var i = 0; i < str.length; i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  return function(){
+    h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+function xiNames(h){ var t = teamOf(h); return t ? (t.xi || []).map(function(e){ return Array.isArray(e) ? e[0] : e; }) : []; }
+function sideXI(m, won){ var x = won ? m.xw : m.xl; return x && x.length ? x : null; }
+function injuryState(h, beforeKey){
+  var st = { xi: xiNames(h), injured:{}, log:[], played:0, untilNext:INJURY_EVERY };
+  if(!st.xi.length) return st;
+  var apps = {}, hurt = {};
+  var games = teamGames(h);
+  for(var gi = 0; gi < games.length; gi++){
+    var g = games[gi], m = g.m;
+    if(beforeKey && m.key === beforeKey) break;
+    var used = sideXI(m, g.won); if(used) st.xi = used.slice();
+    if(!m.d || m.d < INJURIES_FROM) continue;
+    var c = ++st.played;
+    st.xi.forEach(function(p){ (apps[p] = apps[p] || []).push(c); });
+    Object.keys(st.injured).forEach(function(p){ if(--st.injured[p].left <= 0) delete st.injured[p]; });
+    if(c % INJURY_EVERY) continue;
+    var rnd = seeded(h + "|" + m.key);
+    var n = INJURY_MIN + Math.floor(rnd() * (INJURY_MAX - INJURY_MIN + 1));
+    var pool = st.xi.filter(function(p){
+      if(st.injured[p]) return false;
+      var mine = apps[p] || [], from = mine.length > INJURY_WINDOW ? mine[mine.length - INJURY_WINDOW] : 0;
+      return (hurt[p] || []).filter(function(at){ return at >= from; }).length < INJURY_CAP;
+    });
+    for(var k = pool.length - 1; k > 0; k--){ var j = Math.floor(rnd() * (k + 1)); var tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp; }
+    pool.slice(0, n).forEach(function(p){
+      var d = 1 + Math.floor(rnd() * INJURY_OUT);
+      st.injured[p] = { left:d, games:d, mk:m.key };
+      (hurt[p] = hurt[p] || []).push(c);
+      st.log.push({ p:p, mk:m.key, games:d });
+    });
+  }
+  st.untilNext = INJURY_EVERY - (st.played % INJURY_EVERY);
+  return st;
+}
+function injuredWord(x){ return "out " + (x.left === 1 ? "next game" : "next " + x.left + " games"); }
+
 // Matches a team is known to have played, as { m, won }.
 function teamGames(h){
   var out = [];
@@ -6240,7 +6415,8 @@ function teamsBody(){
     return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '" style="' + teamVars(h) + '">' +
       '<span class="tm-top">' + teamCrest(h) + '<span class="tm-id"><span class="hv tm-name">' + esc(t.name).replace(/([a-z])([A-Z])/g, "$1<wbr>$2") + '</span>' +
         '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span></span>' +
-      '<span class="hs">' + rec + '</span>' +
+      '<span class="hs">' + rec + (function(){ var k = Object.keys(injuryState(h).injured).length;
+        return k ? ' &middot; <span class="injtag">' + k + ' injured</span>' : ''; })() + '</span>' +
       '<span class="hs tm-hand">' + (bat ? 'Top hand <b>' + esc(bat.name) + '</b> &middot; ' + bat.n + ' &times; 50+' + (bat.tons ? ', ' + bat.tons + ' &times; 100' : '')
         : (t.captain ? 'Led by <b>' + esc(t.captain) + '</b> &middot; ' + teamSquad(h).length + ' in the squad'
                      : teamSquad(h).length ? teamSquad(h).length + ' in the squad' : 'Squad to come')) + '</span>' +
@@ -6306,33 +6482,47 @@ function markers(t, n){
 // The matchday teamsheet: a band in the team's colours, then the XI in batting
 // order with captain and keeper marked, then the reserves.
 function teamSheet(h, named){
-  var t = teamOf(h), sq = teamSquad(h), xi = sq.filter(function(x){ return x.xi; }), res = sq.filter(function(x){ return !x.xi; });
+  var t = teamOf(h), sq = teamSquad(h), st = injuryState(h), role = {};
+  sq.forEach(function(x){ role[x.n] = x.role; });
+  var xi = st.xi.map(function(n, i){ return { n:n, role:role[n] || "", order:i + 1 }; });
+  var res = sq.filter(function(x){ return st.xi.indexOf(x.n) < 0; });
   if(!xi.length) return '<div class="mnone">Playing XI to come.</div>';
+  var inj = st.injured, injKeys = Object.keys(inj);
   var bal = {}; xi.forEach(function(x){ bal[x.role] = (bal[x.role] || 0) + 1; });
   var balance = ROLE_ORDER.filter(function(r){ return bal[r]; }).map(function(r){
     return bal[r] + ' ' + (bal[r] === 1 ? (ROLE_NAME[r] || r).toLowerCase() : (ROLE_GROUP[r] || r).toLowerCase()); }).join(" &middot; ");
   return '<div class="tsheet" style="' + teamVars(h) + '">' +
     '<div class="ts-band">' + teamCrest(h) +
-      '<div class="ts-id"><span class="ts-name">' + esc(t.name) + '</span><span class="ts-sub">Playing XI &middot; batting order</span></div>' +
+      '<div class="ts-id"><span class="ts-name">' + esc(t.name) + '</span><span class="ts-sub">Playing XI &middot; ' + (st.played ? 'as last fielded' : 'batting order') + '</span></div>' +
       '<div class="ts-lead">' + (t.captain ? '<span>Captain</span><b>' + esc(t.captain) + '</b>' : '') +
         (t.keeper ? '<span>Wicketkeeper</span><b>' + esc(t.keeper) + '</b>' : '') + '</div></div>' +
     '<ol class="ts-xi">' + xi.map(function(x){
       var m = named[x.n.toLowerCase()];
-      return '<li' + (m ? ' class="has"' : '') + '><span class="ts-no">' + x.order + '</span>' +
-        '<span class="ts-n">' + esc(x.n) + markers(t, x.n) + '</span>' + roleTag(x.role) +
+      return '<li class="' + (m ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '"><span class="ts-no">' + x.order + '</span>' +
+        '<span class="ts-n">' + esc(x.n) + markers(t, x.n) + (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + '</span>' + roleTag(x.role) +
         '<span class="ts-made">' + teamMade(m) + '</span></li>';
     }).join("") + '</ol>' +
     '<div class="ts-foot">' + (balance ? '<span><b>Balance</b> ' + balance + '</span>' : '') +
-      '<span><b>Squad</b> ' + sq.length + '</span></div>' +
+      '<span><b>Squad</b> ' + sq.length + '</span>' +
+      '<span><b>Injury check</b> after ' + (st.untilNext === 1 ? 'the next game' : 'the next ' + st.untilNext + ' games') + '</span></div>' +
+    (injKeys.length || st.log.length ? '<div class="ts-inj"><span class="ts-rl">Injuries</span>' +
+      (injKeys.length ? '<ul class="inj-now">' + injKeys.map(function(p){
+        return '<li><span class="injtag">inj</span><b>' + esc(p) + '</b> ' + injuredWord(inj[p]) + ' &middot; hurt in ' + matchLink(inj[p].mk) + '</li>'; }).join("") + '</ul>'
+        : '<p class="inj-none">Nobody injured right now.</p>') +
+      (st.log.length ? '<p class="inj-log"><b>Log</b> ' + st.log.slice().reverse().slice(0, 8).map(function(x){
+        return esc(x.p) + ' (' + x.games + (x.games === 1 ? ' game' : ' games') + ', ' + matchLink(x.mk) + ')'; }).join(" &middot; ") + '</p>' : '') +
+      '</div>' : '') +
     (res.length ? '<div class="ts-res"><span class="ts-rl">Reserves</span><ul>' + res.slice().sort(function(a, b){ return surname(a.n).localeCompare(surname(b.n)); })
       .map(function(x){ var m = named[x.n.toLowerCase()];
-        return '<li' + (m ? ' class="has"' : '') + '>' + esc(x.n) + markers(t, x.n) + roleTag(x.role) + (m ? '<span class="ts-made">' + teamMade(m) + '</span>' : '') + '</li>'; })
+        return '<li class="' + (m ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '">' + esc(x.n) + markers(t, x.n) +
+          (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + roleTag(x.role) +
+          (m ? '<span class="ts-made">' + teamMade(m) + '</span>' : '') + '</li>'; })
       .join("") + '</ul></div>' : '') +
   '</div>';
 }
 // The full squad as a selection announcement reads: grouped by role, by surname.
 function teamSquadList(h, named){
-  var t = teamOf(h), sq = teamSquad(h);
+  var t = teamOf(h), st = injuryState(h), sq = teamSquad(h).map(function(x){ return Object.assign({}, x, { xi: st.xi.indexOf(x.n) >= 0 }); });
   if(!sq.length) return '<div class="mnone">Squad list to come.</div>';
   var groups = ROLE_ORDER.concat([""]).map(function(r){
     return { r:r, list: sq.filter(function(x){ return (ROLE_ORDER.indexOf(x.role) >= 0 ? x.role : "") === r; })
@@ -6343,7 +6533,8 @@ function teamSquadList(h, named){
       return '<div class="sqg"><h5>' + (g.r ? ROLE_GROUP[g.r] : "Others") + '<i>' + g.list.length + '</i></h5><ul>' + g.list.map(function(x){
         var m = named[x.n.toLowerCase()];
         return '<li class="' + (x.xi ? "inxi" : "") + (m ? " has" : "") + '">' + (x.xi ? '<span class="xidot" title="In the XI"></span>' : '<span class="xidot off"></span>') +
-          '<span class="sq-n">' + esc(x.n) + markers(t, x.n) + '</span>' + (m ? '<span class="sq-s">' + teamMade(m) + '</span>' : '') + '</li>';
+          '<span class="sq-n">' + esc(x.n) + markers(t, x.n) + (st.injured[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(st.injured[x.n])) + '">inj</span>' : '') + '</span>' +
+          (m ? '<span class="sq-s">' + teamMade(m) + '</span>' : '') + '</li>';
       }).join("") + '</ul></div>';
     }).join("") + '</div>';
 }
@@ -6707,6 +6898,7 @@ function normalize(id, m){
     sw:m.sw || null, sl:m.sl || null, sow:m.sow || null, sol:m.sol || null,
     bf:m.bf || null, dls:m.dls || null, ff: !!m.ff, pitch: m.pitch || null,
     tw: m.tw ? canon(m.tw) : null, tl: m.tl ? canon(m.tl) : null,
+    xw: m.xw ? m.xw.slice() : null, xl: m.xl ? m.xl.slice() : null,
     fifties: m.fifties ? m.fifties.map(function(f){
       return { p:canon(f.p), r:f.r, b:f.b, m: f.m ? canon(f.m) : "", ign:f.ign || "", no: !!f.no };
     }) : null,
