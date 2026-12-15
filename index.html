@@ -462,9 +462,10 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 @media (max-width:860px){ .crgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:480px){ .crgrid{grid-template-columns:1fr} .crlines p > b:first-child{display:block} }
 /* The Nets */
-.tcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:960px){ .tcards{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:700px){ .tcards{grid-template-columns:1fr} }
+.tcards{display:grid;grid-template-columns:repeat(var(--rcols,4),minmax(0,1fr));gap:12px}
+.tcards > .tcard{grid-column:span var(--rspan,1)}
+@media (max-width:760px){ .tcards{grid-template-columns:1fr} .tcards > .tcard{grid-column:span 1} }
+
 .cmp-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:4px 0 16px}
 .cmp-side{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0}
 .cmp-side select{flex:1 1 0;min-width:0}
@@ -509,18 +510,18 @@ tr:hover .spark polyline{stroke:var(--gold);opacity:1}
 /* teams */
 .teamgrid{display:grid;grid-template-columns:repeat(var(--rcols,4),minmax(0,1fr));gap:12px}
 .teamgrid > .teamcard{grid-column:span var(--rspan,1)}
-@media (max-width:760px){ .teamgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .teamgrid > .teamcard{grid-column:span 1} }
+@media (max-width:620px){ .teamgrid{grid-template-columns:repeat(2,minmax(0,1fr))} .teamgrid > .teamcard{grid-column:span 1} }
 @media (max-width:480px){ .teamgrid{grid-template-columns:1fr} }
 .teamcard .tm-top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .teamcard .tm-id{display:flex;flex-direction:column;min-width:0}
 .teamcard .tm-name{font-size:clamp(22px,2.2vw,28px);line-height:1;overflow-wrap:normal;word-break:normal}
 .teamcard .tm-hand b{color:var(--white);font-weight:700}
-.crest{width:38px;height:44px;flex:0 0 auto;overflow:visible}
-.crest.big{width:58px;height:67px}
-.crest .cr-out{fill:var(--gold)}
-.crest .cr-in{fill:#17191e}
-.crest text{font-family:'Teko',sans-serif;font-weight:700;fill:var(--gold);letter-spacing:.02em}
-.teamcard:hover .crest .cr-in{fill:#22132b}
+.tcrest{width:38px;height:44px;flex:0 0 auto;overflow:visible}
+.tcrest.big{width:58px;height:67px}
+.tcrest .cr-out{fill:var(--gold)}
+.tcrest .cr-in{fill:#17191e}
+.tcrest text{font-family:'Teko',sans-serif;font-weight:700;fill:var(--gold);letter-spacing:.02em}
+.teamcard:hover .tcrest .cr-in{fill:#22132b}
 .tm-head{display:flex;align-items:center;gap:16px}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
@@ -1062,15 +1063,6 @@ html.slate .fanc:hover,html.slate .fanc:focus-visible{background:linear-gradient
     </div>
     <div class="hairline"></div>
     <div class="panel"><ul class="roll" id="roll"></ul></div>
-  </section>
-
-  <section id="teamsSection">
-    <div class="head">
-      <h2>Teams</h2>
-      <span class="aside" id="teamsAside"></span>
-    </div>
-    <div class="hairline"></div>
-    <div class="teamgrid" id="teams"></div>
   </section>
 
   <section id="highsSection">
@@ -5419,9 +5411,9 @@ function renderRecords(){
 /* Records sit in even rows (two, until there are more than ten): each row
    shares the full width between its cards, so 7 reads 4 over 3, 9 reads 5 over 4. */
 function layoutRecords(){ evenRows($("records"), "rcard"); }
-function evenRows(box, cls){
+function evenRows(box, cls, most){
   var cards = Array.prototype.filter.call(box.children, function(x){ return x.classList.contains(cls); });
-  var n = cards.length, rows = Math.max(1, Math.min(n, Math.max(2, Math.ceil(n / 5))));
+  var n = cards.length, rows = Math.max(1, Math.min(n, Math.max(2, Math.ceil(n / (most || 5)))));
   var per = [], left = n;
   for(var i = 0; i < rows; i++){ var k = Math.ceil(left / (rows - i)); per.push(k); left -= k; }
   var gcd = function(a, b){ return b ? gcd(b, a % b) : a; };
@@ -5590,7 +5582,7 @@ function render(){
   rebuild();
   if(S.editing && !S.byKey[S.editing]) S.editing = null;
   renderCycleBar(); renderCrest(); renderWire(); renderVerdict(); renderScorebox(); renderOdometer();
-  renderReview(); renderTable(); renderFinal(); renderRoll(); renderTeams(); renderHighs(); renderTools(); renderRecords();
+  renderReview(); renderTable(); renderFinal(); renderRoll(); renderHighs(); renderTools(); renderRecords();
   renderEntry(); renderCycleAdmin();
   $("adminFab").innerHTML = "Admin" + (S.unlocked ? '<span class="dot" title="Unlocked"></span>' : ''); renderLog();
   if(S.openPlayer || S.openHighs || S.openTop || S.openHundreds || S.openTool) renderModal();
@@ -5679,7 +5671,8 @@ var TOOLS = [
   { key:"compare", name:"Compare" },
   { key:"match",   name:"Matchmaker" },
   { key:"ratings", name:"Ratings" },
-  { key:"cards",   name:"Player cards" }
+  { key:"cards",   name:"Player cards" },
+  { key:"teams",   name:"Teams" }
 ];
 function ratingRows(){
   if(!S.elo) return [];
@@ -5692,6 +5685,7 @@ function renderTools(){
   var face = {
     compare: { v:false, s:"Any two players, or two pairs, side by side: record, batting, bowling, rating and head to head." },
     match:   { v:false, s:"Tick who&rsquo;s around and get the freshest, fairest pairings for the next game, with each side&rsquo;s chance." },
+    teams:   { v:false, s:"Every player&rsquo;s in-game side: the squad, and the batters behind its 50+ scores." },
     cards:   { v:false, s:"A trading card for every player: rating, cap, signature stat and career numbers. Save it or share it as an image." },
     ratings: top ? { v: esc(realName(top.p)) + '<em class="sfx">' + Math.round(top.r).toLocaleString() + '</em>',
                      s:"Top of the ratings &middot; Elo-style, carried across cycles" }
@@ -5705,6 +5699,7 @@ function renderTools(){
       '<span class="hs">' + f.s + '</span><span class="hgo">Open &rsaquo;</span></button>';
   }).join("");
   each(box, "[data-tool]", function(b){ b.onclick = function(){ openTool(b.dataset.tool); }; });
+  evenRows(box, "tcard");
 }
 function openTool(key, back){
   S.backTo = null; S.resetScroll = true; S.openHundreds = null; S.cardBack = back || null;
@@ -5717,10 +5712,11 @@ function renderToolModal(key){
   $("modal").hidden = false;
   var mc = mmCycle();
   var html = '<div class="mhead"><div><h3 class="mhandle" id="mHandle">' + esc(meta.name) + '</h3>' +
-    '<p class="mreal">The Nets &middot; ' + esc(key === "match" ? (mc ? mc.name : "All-time") : key === "cards" ? "Career" : scopeName()) + '</p></div></div>' +
+    '<p class="mreal">The Nets &middot; ' + esc(key === "match" ? (mc ? mc.name : "All-time") : key === "cards" || key === "teams" ? "Career" : scopeName()) + '</p></div></div>' +
     (key === "cards" && S.cardBack ? '<div class="backbar"><button class="chip" type="button" data-cardback="1">&lsaquo; ' + esc(realName(S.cardBack)) + '</button></div>' : '') +
-    (key === "match" || key === "cards" ? "" : scopeChips()) +
-    (key === "compare" ? compareBody() : key === "match" ? matchBody() : key === "cards" ? cardsBody() : ratingsBody()) +
+    (key === "match" || key === "cards" || key === "teams" ? "" : scopeChips()) +
+    (key === "compare" ? compareBody() : key === "match" ? matchBody() : key === "cards" ? cardsBody() :
+     key === "teams" ? teamsBody() : ratingsBody()) +
     '<div class="hnav">' + TOOLS.map(function(t){
       return '<button class="chip' + (t.key === key ? " on" : "") + '" type="button" data-tool="' + t.key + '">' + esc(t.name) + '</button>';
     }).join("") + '</div>';
@@ -5744,6 +5740,7 @@ function renderToolModal(key){
     b.onclick = function(){ S.mmPool = b.dataset.mmset === "none" ? [] : mmCyclePlayers().slice(); renderModal(); };
   });
   if(key === "cards") bindCards(body);
+  if(key === "teams" && $("teamGrid")) evenRows($("teamGrid"), "teamcard", 3);
   resetModalScroll();
 }
 
@@ -5993,7 +5990,7 @@ function teamInitials(name){
 function teamCrest(h, big){
   var t = teamOf(h); if(!t) return "";
   var ini = teamInitials(t.name), fs = ini.length > 2 ? 15 : ini.length > 1 ? 18 : 22;
-  return '<svg class="crest' + (big ? " big" : "") + '" viewBox="0 0 40 46" aria-hidden="true">' +
+  return '<svg class="tcrest' + (big ? " big" : "") + '" viewBox="0 0 40 46" aria-hidden="true">' +
     '<path class="cr-out" d="M20 1.5 L38 7.5 V22 C38 33.5 30 41.5 20 44.5 C10 41.5 2 33.5 2 22 V7.5 Z"/>' +
     '<path class="cr-in" d="M20 5 L34.5 10 V22 C34.5 31.5 28 38.3 20 41 C12 38.3 5.5 31.5 5.5 22 V10 Z"/>' +
     '<text x="20" y="' + (ini.length > 2 ? 28.5 : 29.5) + '" text-anchor="middle" font-size="' + fs + '">' + esc(ini) + '</text></svg>';
@@ -6021,12 +6018,10 @@ function careerOf(h){
   var keep = S.statScope; S.statScope = "all";
   try { return statsFor(h); } finally { S.statScope = keep; }
 }
-function renderTeams(){
-  var box = $("teams"), hs = teamHandles();
-  $("teamsSection").hidden = !hs.length;
-  if(!hs.length){ box.innerHTML = ""; return; }
-  $("teamsAside").textContent = hs.length + " sides · career";
-  box.innerHTML = hs.map(function(h){
+function teamsBody(){
+  var hs = teamHandles();
+  if(!hs.length) return '<div class="mnone">No teams on record yet.</div>';
+  return '<div class="teamgrid" id="teamGrid">' + hs.map(function(h){
     var t = teamOf(h), s = careerOf(h), bat = teamBatters(h).filter(function(x){ return x.named; })[0];
     var rec = s.m ? s.w + "&ndash;" + s.l + " &middot; " + s.pcw.toFixed(1) + " PCW" : "yet to play";
     return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '">' +
@@ -6037,9 +6032,8 @@ function renderTeams(){
       '<span class="hs tm-hand">' + (bat ? 'Top hand <b>' + esc(bat.name) + '</b> &middot; ' + bat.n + ' &times; 50+' + (bat.tons ? ', ' + bat.tons + ' &times; 100' : '')
         : (t.squad.length ? t.squad.length + ' in the squad' : 'Squad to come')) + '</span>' +
       '<span class="hgo">Open &rsaquo;</span></button>';
-  }).join("");
-  evenRows(box, "teamcard");
-  each(box, "[data-team]", function(b){ b.onclick = function(){ openTeam(b.dataset.team); }; });
+  }).join("") + '</div>' +
+  '<p class="mnote">Numbers are the owner&rsquo;s career figures; batters come from the in-game names logged with each 50+ score.</p>';
 }
 function openTeam(h){
   if(!teamOf(h)) return;
@@ -6053,7 +6047,8 @@ function renderTeamModal(){
   var s = careerOf(h), bats = teamBatters(h), named = {};
   bats.forEach(function(x){ if(x.named) named[x.name.toLowerCase()] = x; });
   var f50 = bats.reduce(function(a, x){ return a + x.n; }, 0), f100 = bats.reduce(function(a, x){ return a + x.tons; }, 0);
-  var html = '<div class="mhead tm-head">' + teamCrest(h, true) +
+  var html = '<div class="backbar"><button class="chip" type="button" data-tool="teams">&lsaquo; Teams</button></div>' +
+    '<div class="mhead tm-head">' + teamCrest(h, true) +
       '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' +
       '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
       '<div class="mrec"><b>' + s.w + '&ndash;' + s.l + '</b><span>' + (s.m ? s.pcw.toFixed(2) + ' PCW' : 'yet to play') + '</span>' +
@@ -6101,6 +6096,7 @@ function renderTeamModal(){
   $("modalBody").innerHTML = html;
   bindGoLinks($("modalBody"));
   enhanceTables($("modalBody"));
+  each($("modalBody"), "[data-tool]", function(b){ b.onclick = function(){ openTool(b.dataset.tool); }; });
   resetModalScroll();
 }
 
@@ -6366,7 +6362,6 @@ var REVEALS = [
   ["#roll", "rvg"],
   ["#highsScope", "rv"],
   ["#highs", "rvg"],
-  ["#teams", "rvg"],
   ["#review", "rvg"],
   ["#reviewLines", "rv rv-l"],
   ["#tools", "rvg"],
