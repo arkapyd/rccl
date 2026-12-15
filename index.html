@@ -5210,14 +5210,17 @@ function openAutoRecord(kind){
   }
   else openHundreds(kind);
 }
-/* An era stamp for a record: the cycle it was set in, and how many cycles
-   (started since) it has outlived. */
+/* An era stamp for a record: the cycle it was set in, and how many matches
+   (across all cycles) have been played since without it falling. */
 function eraStamp(mk, d){
   var m = mk && S.byKey[mk], c = m ? cyc(m.c) : (d ? cycleForDate(d) : null);
   if(!c) return "";
-  var t = todayISO(), i = S.cycles.indexOf(c);
-  var since = S.cycles.slice(i + 1).filter(function(x){ return x.start && x.start <= t; }).length;
-  return '<span class="era">Set in ' + esc(c.name) + (since ? ' &middot; stood ' + since + ' cycle' + (since === 1 ? '' : 's') + ' since' : '') + '</span>';
+  // matches played since, across every cycle: after the record's own match when
+  // it has one, otherwise after its date
+  var ms = scopeCounted("all"), at = m ? ms.indexOf(m) : -1;
+  var since = at >= 0 ? ms.length - 1 - at
+                      : ms.filter(function(x){ return m ? (x.d > m.d || (x.d === m.d && (x.ts || 0) > (m.ts || 0))) : x.d > d; }).length;
+  return '<span class="era">Set in ' + esc(c.name) + (since ? ' &middot; stood ' + since + ' match' + (since === 1 ? '' : 'es') + ' since' : '') + '</span>';
 }
 function autoTile(key){
   var a = AUTO[key], top = a.rows()[0];
