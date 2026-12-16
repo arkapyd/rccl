@@ -724,6 +724,9 @@ footer img{width:26px;height:auto;opacity:.7}
 .mtitle.hit{color:var(--gold);animation:hitFade 2s ease}
 @keyframes hitFade{0%{text-shadow:0 0 14px rgba(255,228,99,.8)}100%{text-shadow:none}}
 .backbar{margin:-6px 0 16px}
+.tm-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:44px}
+.tstep .cs-name{min-width:64px;text-align:center;cursor:default}
+.tstep .cs-arrow{font-size:20px;padding:2px 12px 5px}
 .backbar .chip{font-size:10px;padding:7px 11px}
 .mtitle{font-family:'Teko',sans-serif;font-weight:600;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--bronze-lit);margin:0 0 10px;padding-top:4px;border-top:1px solid var(--hair-soft);display:flex;align-items:center;gap:10px}
 .scope{flex:0 0 auto;margin-left:auto;font-family:'Manrope',sans-serif;font-size:8px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px;border-radius:2px;white-space:nowrap}
@@ -4029,9 +4032,12 @@ $("modalBody").addEventListener("click", function(ev){
   if(ev.target.closest("[data-cardback]")){ ev.preventDefault(); openPlayer(S.cardBack); }
 });
 document.addEventListener("keydown", function(e){
-  if(S.openTool !== "cards" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  if((S.openTool !== "cards" && S.openTool !== "team") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
   if(/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
-  e.preventDefault(); flipCard(e.key === "ArrowLeft" ? -1 : 1);
+  e.preventDefault();
+  if(S.openTool === "cards"){ flipCard(e.key === "ArrowLeft" ? -1 : 1); return; }
+  var hs = teamHandles(), at = hs.indexOf(S.teamH);
+  openTeam(hs[(at + (e.key === "ArrowLeft" ? -1 : 1) + hs.length) % hs.length]);
 });
 $("highsScope").addEventListener("click", onScopeClick);
 $("scrim").onclick  = closeModal;
@@ -6711,7 +6717,14 @@ function renderTeamModal(){
   Object.keys(IG).forEach(function(k){ if(IG[k].n || IG[k].w4 || IG[k].w5) slot(k); });
   var w4 = hauls.reduce(function(a, x){ return a + x.w4; }, 0), w5 = hauls.reduce(function(a, x){ return a + x.w5; }, 0);
   var f50 = bats.reduce(function(a, x){ return a + x.n; }, 0), f100 = bats.reduce(function(a, x){ return a + x.tons; }, 0);
-  var html = '<div class="backbar"><button class="chip" type="button" data-tool="teams">&lsaquo; Teams</button></div>' +
+  // back to the list on the left; flip through the teams (in rating order, wrapping round) on the right
+  var hs = teamHandles(), at = hs.indexOf(h), prev = hs[(at - 1 + hs.length) % hs.length], next = hs[(at + 1) % hs.length];
+  var html = '<div class="backbar tm-bar"><button class="chip" type="button" data-tool="teams">&lsaquo; Teams</button>' +
+    (hs.length > 1 ? '<span class="cstep on tstep" role="group" aria-label="Flip between teams">' +
+      '<button type="button" class="cs-arrow" data-team="' + esc(prev) + '" aria-label="Previous team, ' + esc(teamOf(prev).name) + '" title="' + esc(teamOf(prev).name) + '">&lsaquo;</button>' +
+      '<span class="cs-name">' + (at + 1) + ' of ' + hs.length + '</span>' +
+      '<button type="button" class="cs-arrow" data-team="' + esc(next) + '" aria-label="Next team, ' + esc(teamOf(next).name) + '" title="' + esc(teamOf(next).name) + '">&rsaquo;</button>' +
+    '</span>' : '') + '</div>' +
     '<div class="mhead tm-head">' + teamCrest(h, true) +
       '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' +
       '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
@@ -6732,9 +6745,6 @@ function renderTeamModal(){
   }).join("") + '</div>';
   html += tab === "xi" ? teamSheet(h, named) : tab === "squad" ? teamSquadList(h, named) : teamBatTable(h, bats) + teamHaulTable(h, hauls);
 
-  html += '<div class="hnav">' + teamHandles().map(function(x){
-    return '<button class="chip' + (x === h ? " on" : "") + '" type="button" data-team="' + esc(x) + '">' + esc(teamOf(x).name) + '</button>';
-  }).join("") + '</div>';
 
   $("modalBody").innerHTML = html;
   bindGoLinks($("modalBody"));
