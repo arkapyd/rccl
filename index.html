@@ -594,24 +594,24 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .ts-lead span{font-size:9px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.8}
 .ts-lead b{font-size:13px;font-weight:700;text-align:left}
 .ts-xi{list-style:none;margin:0;padding:4px 18px}
-.ts-xi li{display:grid;grid-template-columns:30px minmax(0,1fr) auto minmax(86px,auto);align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair-soft)}
+/* fixed columns, so the role tags line up down every sheet and across teams */
+.ts-xi li{display:grid;grid-template-columns:30px minmax(0,1fr) 46px 200px;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair-soft)}
 .ts-xi li:last-child{border-bottom:0}
 .ts-no{font-family:'Teko',sans-serif;font-weight:700;font-size:22px;line-height:1;color:var(--gold);text-align:right}
 .ts-n{font-size:15px;font-weight:600;color:var(--white)}
 .mk{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.02em}
-.ts-made{font-size:11px;color:var(--gold);text-align:right;white-space:nowrap}
-.rtg{font-size:8.5px;font-weight:800;letter-spacing:.14em;text-decoration:none;cursor:help;color:var(--lilac-dim);border:1px solid var(--hair);border-radius:2px;padding:2px 5px;text-align:center;min-width:34px}
+.ts-made{font-size:11px;line-height:1.35;color:var(--gold);text-align:left}
+.rtg{display:inline-block;box-sizing:border-box;width:46px;font-size:8.5px;font-weight:800;letter-spacing:.14em;text-decoration:none;cursor:help;color:var(--lilac-dim);border:1px solid var(--hair);border-radius:2px;padding:2px 0;text-align:center;justify-self:start}
 .rtg.r-wk{color:var(--steel-ink)}
 .ts-foot{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 18px;border-top:1px solid var(--hair);font-size:12px;color:var(--lilac)}
 .ts-foot b,.ts-rl{font-size:9.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-right:6px}
 .ts-res{padding:12px 18px 14px;border-top:1px dashed rgba(255,255,255,.08)}
 .ts-res ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 18px}
-.ts-res li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--lilac);padding:5px 0}
-.ts-res li .rtg{margin-left:auto}
-.ts-res li .ts-made{margin-left:6px}
+.ts-res li{display:grid;grid-template-columns:minmax(0,1fr) 46px;column-gap:8px;align-items:center;font-size:13px;color:var(--lilac);padding:5px 0}
+.ts-res li .ts-made{grid-column:1/-1}
 @media (max-width:560px){
   .ts-band{flex-wrap:wrap}.ts-lead{margin-left:0;text-align:left}
-  .ts-xi li{grid-template-columns:24px minmax(0,1fr) auto;gap:8px}.ts-xi .ts-made{grid-column:2/-1;text-align:left}
+  .ts-xi li{grid-template-columns:24px minmax(0,1fr) 46px;gap:8px}.ts-xi .ts-made{grid-column:2/-1}
 }
 /* full squad, grouped by role */
 .sq-note{margin-top:4px}
@@ -971,7 +971,9 @@ select:disabled{opacity:.55}
 .fifty .fx:hover{color:var(--gold)}
 .haul{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,.55fr) minmax(0,.55fr) minmax(0,.6fr) 32px;gap:8px;align-items:end;margin-top:8px}
 .haul select.ht{width:100%;font-size:13px;padding:9px 8px}
-.haul input.hi{width:100%;font-size:14px}
+.haul input.hi,.haul select.hi{width:100%;font-size:14px}
+.fifty select.fi{width:100%;font-size:14px;padding:9px 10px}
+.haul select.hi{padding:9px 10px}
 .haul .fx{background:none;border:0;color:var(--lilac-dim);font-size:22px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:2px;align-self:end;margin-bottom:5px}
 .haul .fx:hover{color:var(--gold)}
 @media (max-width:560px){ .haul{grid-template-columns:1fr 1fr 1fr} .haul select.ht,.haul .field:nth-of-type(1){grid-column:1/-1} }
@@ -1451,7 +1453,7 @@ const TEAMS = {
             ["James Faulkner","AR"], ["Sheldon Cottrell","BOWL"], ["Hasan Ali","BOWL"], ["Kedar Jadhav","AR"],
             ["Ross Taylor","BAT"], ["Travis Head","BAT"] ] },
   milneristan:    { name:"Wushang",             colours:["#F07A1A", "#111111"],               // orange, black
-    captain:"", keeper:"Rishabh Pant",
+    captain:"Chris Lynn", keeper:"Rishabh Pant",
     xi:[ ["Chris Lynn","BAT"], ["Colin Munro","BAT"], ["Chris Gayle","BAT"], ["Babar Azam","BAT"],
          ["Rishabh Pant","WK"], ["Shoaib Malik","AR"], ["Anjelo Mathews","AR"], ["Chris Morris","AR"],
          ["Shadab Khan","AR"], ["Kagiso Rabada","BOWL"], ["Imran Tahir","BOWL"] ],
@@ -1462,7 +1464,16 @@ const TEAMS = {
             ["Wahab Riaz","BOWL"], ["Josh Hazlewood","BOWL"], ["Ross Taylor","BAT"], ["Mitchell Santner","AR"] ] },
   zombdapro:      { name:"Gooner",              colours:["#C8102E", "#FFD400"], squad:[] },  // red, yellow
   loiteringmedic: { name:"KolkataKnightRiders", colours:["#3A1D6E", "#B18CFF"], squad:[] },  // purple, violet
-  partialcost:    { name:"Daddy's Army",        colours:["#F5C518", "#111111"], squad:[] },  // yellow, black
+  partialcost:    { name:"Daddy's Army",        colours:["#F5C518", "#111111"],               // yellow, black
+    captain:"", keeper:"KL Rahul",
+    xi:[ ["Jason Roy","BAT"], ["KL Rahul","WK"], ["Shreyas Iyer","BAT"], ["Glenn Maxwell","AR"],
+         ["Fakhar Zaman","BAT"], ["Kedar Jadhav","AR"], ["Sikandar Raza","AR"], ["Ben Cutting","AR"],
+         ["Colin Munro","BAT"], ["Hardus Viljoen","BOWL"], ["Anrich Nortje","BOWL"] ],
+    bench:[ ["Shai Hope","WK"], ["Robin Uthappa","BAT"], ["Sam Billings","WK"], ["Nicholas Pooran","WK"],
+            ["Farhaan Behardien","AR"], ["Krunal Pandya","AR"], ["Fabian Allen","AR"], ["David Willey","AR"],
+            ["Bhuvneshwar Kumar","BOWL"], ["Keemo Paul","AR"], ["Ashley Nurse","AR"], ["Rahul Tewatia","AR"],
+            ["Mohammed Siraj","BOWL"], ["Mohammed Hafeez","AR"], ["Hashim Amla","BAT"], ["Evin Lewis","BAT"],
+            ["Suresh Raina","BAT"], ["Prithvi Shaw","BAT"], ["Imam ul Haq","BAT"], ["James Vince","BAT"] ] },
   northwestlease: { name:"Naughty",             colours:["#F5C518", "#111111"], squad:[] },  // yellow, black
   ninjaadarsh:    { name:"Delhi Capitals",      colours:["#D21F2B", "#1F4FBF"], squad:[] }   // red, blue
 };
@@ -4511,7 +4522,7 @@ function renderEntry(){
   $("addHaul").onclick = function(){
     S.hauls.push({ t:"A", ign:"", k:null, r:null, o:"" });
     renderHaulList();
-    var last = $("haulList").querySelector(".haul:last-child input.hi");
+    var last = $("haulList").querySelector(".haul:last-child .hi");
     if(last) last.focus();
   };
   renderHaulList();
@@ -4596,6 +4607,21 @@ function paintBF(){
   });
 }
 
+// The in-game player box for a 50+ or haul row. When the pair's team has a
+// playing XI, it's a dropdown of that XI (as it stands after any swaps), in
+// batting order; otherwise a typed name, with the squads as suggestions.
+function ignControl(cls, t, val, ph, list){
+  var F = formXiState(t);
+  if(F && F.xi.length){
+    var v = String(val || ""), hit = F.xi.filter(function(n){ return n.toLowerCase() === v.trim().toLowerCase(); })[0];
+    return '<select class="' + cls + ' ixi" aria-label="' + ph + '"><option value="">' + ph + '</option>' +
+      (v && !hit ? '<option value="' + esc(v) + '" selected>' + esc(v) + ' (not in this XI)</option>' : '') +
+      F.xi.map(function(n, i){ return '<option value="' + esc(n) + '"' + (n === hit ? " selected" : "") + '>' + (i + 1) + '. ' + esc(n) + '</option>'; }).join("") +
+      '</select>';
+  }
+  return '<input class="' + cls + '" type="text" placeholder="in-game name" list="' + list + '" value="' + esc(val || "") + '">';
+}
+function sideOf(p){ return [$("a1").value, $("a2").value].indexOf(p) >= 0 ? "A" : "B"; }
 // Haul rows: which pair bowled, the in-game bowler, and his figures.
 function renderHaulList(){
   var box = $("haulList"); if(!box) return;
@@ -4616,7 +4642,7 @@ function renderHaulList(){
     return '<div class="haul" data-i="' + i + '">' +
       '<select class="ht" aria-label="Pair that bowled">' + ["A","B"].map(function(t){
         return '<option value="' + t + '"' + (x.t === t ? " selected" : "") + '>' + esc(pair[t].join(" & ")) + '</option>'; }).join("") + '</select>' +
-      '<label class="field"><span>Bowler</span><input class="hi" type="text" placeholder="in-game name" list="hl-' + x.t + '" value="' + esc(x.ign || "") + '"></label>' +
+      '<label class="field"><span>Bowler</span>' + ignControl("hi", x.t, x.ign, "Pick the bowler", "hl-" + x.t) + '</label>' +
       '<label class="field"><span>Wkts</span><input class="hk n" type="number" min="4" max="10" value="' + (x.k == null ? "" : x.k) + '"></label>' +
       '<label class="field"><span>Runs</span><input class="hr n" type="number" min="0" value="' + (x.r == null ? "" : x.r) + '"></label>' +
       '<label class="field"><span>Overs</span><input class="ho n" type="number" min="0" step="0.1" placeholder="opt." value="' + esc(x.o || "") + '"></label>' +
@@ -4624,8 +4650,9 @@ function renderHaulList(){
   }).join("");
   each(box, ".haul", function(row){
     var i = Number(row.dataset.i), x = S.hauls[i];
-    row.querySelector("select.ht").onchange = function(e){ x.t = e.target.value; row.querySelector("input.hi").setAttribute("list", "hl-" + x.t); };
-    row.querySelector("input.hi").oninput = function(e){ x.ign = e.target.value.trim(); };
+    row.querySelector("select.ht").onchange = function(e){ x.t = e.target.value; renderHaulList(); };
+    var hi = row.querySelector(".hi");
+    hi.oninput = hi.onchange = function(e){ x.ign = e.target.value.trim(); };
     row.querySelector("input.hk").oninput = function(e){ x.k = num(e.target.value); };
     row.querySelector("input.hr").oninput = function(e){ x.r = num(e.target.value); };
     row.querySelector("input.ho").oninput = function(e){ x.o = e.target.value.trim(); };
@@ -4725,7 +4752,7 @@ function renderFiftyList(){
   box.innerHTML = lists + S.fifties.map(function(f, i){
     return '<div class="fifty" data-i="' + i + '">' +
       '<select class="fp">' + opts + '</select>' +
-      '<label class="field ign-field"><span>Played as</span><input class="fi" type="text" placeholder="in-game name" list="ign-' + esc(f.p || picks[0]) + '" value="' + esc(f.ign || "") + '"></label>' +
+      '<label class="field ign-field"><span>Played as</span>' + ignControl("fi", sideOf(f.p || picks[0]), f.ign, "Pick the batter", "ign-" + (f.p || picks[0])) + '</label>' +
       '<label class="field"><span>Runs</span><input class="n fr" type="number" min="50" value="' + (f.r == null ? '' : f.r) + '"></label>' +
       '<label class="field"><span>Balls</span><input class="n fb" type="number" min="1" value="' + (f.b == null ? '' : f.b) + '"></label>' +
       '<button class="tog fno' + (f.no ? ' on' : '') + '" type="button" aria-pressed="' + (f.no ? 'true' : 'false') + '">Not out</button>' +
@@ -4739,9 +4766,12 @@ function renderFiftyList(){
   each(box, ".fifty", function(row){
     var i = Number(row.dataset.i);
     row.querySelector("select.fp").onchange = function(e){
-      S.fifties[i].p = e.target.value; row.querySelector("input.fi").setAttribute("list", "ign-" + e.target.value);
+      var was = sideOf(S.fifties[i].p); S.fifties[i].p = e.target.value;
+      if(sideOf(e.target.value) !== was) S.fifties[i].ign = "";      // other pair, other team
+      renderFiftyList();
     };
-    row.querySelector("input.fi").oninput   = function(e){ S.fifties[i].ign = e.target.value.trim(); };
+    var fi = row.querySelector(".fi");
+    fi.oninput = fi.onchange = function(e){ S.fifties[i].ign = e.target.value.trim(); };
     row.querySelector("input.fr").oninput   = function(e){ S.fifties[i].r = num(e.target.value); };
     row.querySelector("input.fb").oninput   = function(e){ S.fifties[i].b = num(e.target.value); };
     row.querySelector(".fno").onclick       = function(e){
@@ -6742,8 +6772,8 @@ function teamSheet(h, named){
       '</div>' : '') +
     (res.length ? '<div class="ts-res"><span class="ts-rl">Reserves</span><ul>' + res.slice().sort(function(a, b){ return surname(a.n).localeCompare(surname(b.n)); })
       .map(function(x){ var m = named[x.n.toLowerCase()];
-        return '<li class="' + (m && m.here ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '">' + esc(x.n) + markers(t, x.n) +
-          (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + roleTag(x.role) +
+        return '<li class="' + (m && m.here ? 'has' : '') + (inj[x.n] ? ' hurt' : '') + '"><span class="rs-n">' + esc(x.n) + markers(t, x.n) +
+          (inj[x.n] ? ' <span class="injtag" title="' + esc(injuredWord(inj[x.n])) + '">inj</span>' : '') + '</span>' + roleTag(x.role) +
           (m ? '<span class="ts-made">' + teamMade(m) + '</span>' : '') + '</li>'; })
       .join("") + '</ul></div>' : '') +
   '</div>';
