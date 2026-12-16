@@ -1241,6 +1241,7 @@ html.slate .fanc:hover,html.slate .fanc:focus-visible{background:linear-gradient
       <li>At the close, the top four by PCW past the gate play a <b>2v2 final</b> &mdash; 1st and 4th against 2nd and 3rd. The final decides the title only and never moves the table. Short of four past the gate, the cycle goes uncrowned.</li>
       <li>A pair that <b>forfeits</b> loses and the other pair wins. Everything played up to the forfeit &mdash; runs, wickets, overs, 50s &mdash; still counts; the match just carries no margin.</li>
       <li>If the game falls over mid-innings, the result stands on the <b>D/L par score</b>. The chase must <b>pass par outright</b> &mdash; short of it, however narrowly, is a loss.</li>
+      <li>If the game <b>crashes in the first innings</b>, the chase is cut to the overs it reached, to the nearest over (7.4 &rarr; 8, 16.1 &rarr; 16), and set a <b>D/L target</b> for those overs.</li>
     </ol>
     </div>
   </section>
@@ -2188,7 +2189,7 @@ function renderWire(){
 function marginPhrase(mt){
   if(mt.ff) return " by forfeit";
   if(mt.sow && mt.sol) return " in a Super Over";
-  if(mt.dls) return " on D/L (par " + mt.dls.par + ")";
+  if(mt.dls) return mt.dls.mode === "crash" ? " on D/L after a crash (target " + mt.dls.target + " in " + mt.dls.n2 + " ov)" : " on D/L (par " + mt.dls.par + ")";
   var m = marginOf(mt);
   return m ? " by " + m : "";
 }
@@ -3503,7 +3504,7 @@ function pitchBody(){
 function marginOf(mt){
   if(mt.ff) return "forfeit";
   if(mt.sow && mt.sol) return "Super Over";
-  if(mt.dls) return "D/L · par " + mt.dls.par;
+  if(mt.dls) return mt.dls.mode === "crash" ? "D/L · crash · " + mt.dls.target + " in " + mt.dls.n2 + " ov" : "D/L · par " + mt.dls.par;
   if(!mt.bf || !has(mt.sw) || !has(mt.sl)) return "";
   if(mt.bf === "l"){
     var wk = 10 - (mt.sw.k === undefined || mt.sw.k === null ? 0 : mt.sw.k);
@@ -4147,7 +4148,8 @@ function scoreCard(m){
   if(main && lost) bits.push('<span class="sc">' + main + ' <span class="dash">&mdash;</span> ' + lost + '</span>');
   if(m.dls){
     var lab;
-    if(m.dls.mode === "first")     lab = "D/L &middot; 1st inns cut &middot; target " + m.dls.target;
+    if(m.dls.mode === "crash")     lab = "D/L &middot; crashed &middot; " + m.dls.n2 + "-over chase &middot; target " + m.dls.target;
+    else if(m.dls.mode === "first") lab = "D/L &middot; 1st inns cut &middot; target " + m.dls.target;
     else if(m.dls.mode === "both") lab = "D/L &middot; both cut &middot; par " + m.dls.par;
     else                           lab = "D/L &middot; par " + m.dls.par;
     bits.push('<span class="dlstag">' + lab + '</span>');
@@ -4502,9 +4504,10 @@ function renderEntry(){
           '<button id="dlsMc" type="button">Chase cut</button>' +
           '<button id="dlsMf" type="button">1st inns cut</button>' +
           '<button id="dlsMb" type="button">Both</button>' +
+          '<button id="dlsMx" type="button" title="The game crashed during the 1st innings: the chase gets the overs it reached, to the nearest over">Crash</button>' +
         '</div>' +
         '<label class="mini">1st ov<input class="n" type="number" min="1" max="50" step="0.1" id="dlsN1"></label>' +
-        '<label class="mini">Chase ov<input class="n" type="number" min="1" max="50" step="0.1" id="dlsN2"></label>' +
+        '<label class="mini" id="dlsN2l">Chase ov<input class="n" type="number" min="1" max="50" step="0.1" id="dlsN2"></label>' +
       '</div>' +
       '<p class="why" id="dlsWhy"></p>' +
       '<div class="dlsout" id="dlsOut"></div>' +
@@ -4591,6 +4594,7 @@ function renderEntry(){
   $("dlsMc").onclick = function(){ S.dlsMode = "chase"; refresh(); };
   $("dlsMf").onclick = function(){ S.dlsMode = "first"; refresh(); };
   $("dlsMb").onclick = function(){ S.dlsMode = "both"; refresh(); };
+  $("dlsMx").onclick = function(){ S.dlsMode = "crash"; refresh(); };
   $("dlsApply").onclick = function(){ commitDls(); };
   $("addFifty").onclick = function(){
     var picks = ["a1","a2","b1","b2"].map(function(id){ return $(id).value; });
@@ -4909,13 +4913,21 @@ function dlsRead(){
   if(n1 === null || n1 <= 0) n1 = MATCH_OVERS;
   if(n2 === null || n2 <= 0) n2 = MATCH_OVERS;
 
-  if(S.dlsMode === "first"){
+  if(S.dlsMode === "first" || S.dlsMode === "crash"){
+    var crash = S.dlsMode === "crash";
     var fw = num($("k" + firstTag).value);
     var fo = num($("o" + firstTag).value);
-    if(fr === null) return { err:"Enter the first innings total when it was cut short." };
-    if(fo === null) return { err:"Enter the overs the first innings had faced when it died." };
+    if(fr === null) return { err:"Enter the first innings total when " + (crash ? "the game crashed." : "it was cut short.") };
+    if(fo === null) return { err:"Enter the overs the first innings had faced when " + (crash ? "the game crashed." : "it died.") };
     var facedFirst = ovDec(fo);
     if(facedFirst > ovDec(n1)) return { err:"The first innings faced more overs than it was allotted — check the numbers." };
+    // a crash: the chase gets the overs the first innings reached, to the nearest
+    // whole over (7.4 → 8, 16.1 → 16; exactly halfway, x.3, goes up)
+    if(crash){
+      n2 = Math.max(1, Math.round(toBalls(fo) / 6));
+      var coX = num($("o" + chaseTag).value);
+      if(coX !== null && ovDec(coX) > n2) return { err:"The chase only had " + n2 + " overs after the crash, but faced " + oversText(toBalls(coX)) + "." };
+    }
     var r1u = dlsAvailable(ovDec(n1), facedFirst, fw === null ? 0 : fw);
     var r2a = dlsRes(ovDec(n2), 0);
     if(!(r1u > 0)) return { err:"Those numbers leave the first innings no resource to work with." };
@@ -4925,7 +4937,7 @@ function dlsRead(){
       if(DLS_STRICT_PAR) side = cr > exactF ? "chase" : (cr === exactF ? "tie" : "first");
       else               side = cr > floorParF ? "chase" : (cr === floorParF ? "tie" : "first");
     }
-    return { mode:"first", firstTag:firstTag, chaseTag:chaseTag, firstRuns:fr, firstWkts: fw === null ? 0 : fw,
+    return { mode: crash ? "crash" : "first", firstTag:firstTag, chaseTag:chaseTag, firstRuns:fr, firstWkts: fw === null ? 0 : fw,
              chaseRuns:cr, n1:n1, n2:n2, par: DLS_STRICT_PAR ? needF : floorParF, target:needF,
              exact:exactF, floorPar:floorParF, need:needF, r1:r1u, r2:r2a, facedTxt:oversText(toBalls(fo)), side:side };
   }
@@ -4978,8 +4990,12 @@ function refreshDls(){
   $("dlsMc").classList.toggle("on", S.dlsMode === "chase");
   $("dlsMf").classList.toggle("on", S.dlsMode === "first");
   $("dlsMb").classList.toggle("on", S.dlsMode === "both");
+  $("dlsMx").classList.toggle("on", S.dlsMode === "crash");
+  $("dlsN2l").style.display = S.dlsMode === "crash" ? "none" : "";
 
-  whyEl.innerHTML = (S.dlsMode === "first"
+  whyEl.innerHTML = (S.dlsMode === "crash"
+    ? 'Enter the first innings as it stood when the game crashed. The chase gets the overs it reached, to the nearest over (7.4 &rarr; 8, 16.1 &rarr; 16), and a D/L target for them.'
+    : S.dlsMode === "first"
     ? 'Enter the first innings as it stood when cut short; it\u2019s scaled up to a full chase.'
     : S.dlsMode === "both"
     ? 'Enter both innings as they stood when each was cut short, overs included.'
@@ -4992,16 +5008,21 @@ function refreshDls(){
     return tag === "A" ? [$("a1").value, $("a2").value].join(" & ") : [$("b1").value, $("b2").value].join(" & ");
   };
   var chaseName = esc(nameOf(v.chaseTag)), firstName = esc(nameOf(v.firstTag));
-  var tail = '<span class="res">' + (v.mode === "first" ? "Scaled exactly " : "Break-even exactly ") + v.exact.toFixed(2) +
+  var tail = '<span class="res">' + (v.mode === "first" || v.mode === "crash" ? "Scaled exactly " : "Break-even exactly ") + v.exact.toFixed(2) +
     (DLS_STRICT_PAR ? ', so ' + v.need + ' wins it and ' + v.floorPar + ' falls short' : ', level at ' + v.floorPar + ' ties') +
     ' &middot; resources ' + v.r1.toFixed(1) + '% v ' + v.r2.toFixed(1) + '%</span>';
 
-  if(v.mode === "first"){
+  if(v.mode === "first" || v.mode === "crash"){
     var call = v.side === "chase" ? "<b>" + chaseName + "</b> chased the scaled target."
       : v.side === "tie" ? "Chase level with the target &mdash; a <b>tie</b>. Play the Super Over and enter that instead."
       : v.side === "first" ? "<b>" + firstName + "</b> held on &mdash; the chase fell short."
       : "Play the chase, then come back here to save.";
-    outEl.innerHTML = '<span class="par">Target ' + v.target + '</span>' +
+    outEl.innerHTML = v.mode === "crash"
+      ? '<span class="par">Target ' + v.target + ' in ' + v.n2 + ' ov</span>' +
+        '<b>' + firstName + '</b> were <b>' + v.firstRuns + wktTxt(v.firstWkts) + '</b> after <b>' + v.facedTxt +
+        '</b> ov when the game crashed. The chase is cut to the nearest over, <b>' + v.n2 + '</b>, so <b>' + chaseName +
+        '</b> need <b>' + v.target + '</b> off ' + v.n2 + ' overs. ' + call + tail
+      : '<span class="par">Target ' + v.target + '</span>' +
       '<b>' + firstName + '</b> were <b>' + v.firstRuns + wktTxt(v.firstWkts) + '</b> after <b>' + v.facedTxt +
       '</b> ov when the innings was cut short. Scaled to a full <b>' + MATCH_OVERS + '</b>-over chase, <b>' + chaseName +
       '</b> need <b>' + v.target + '</b>. ' + call + tail;
