@@ -526,16 +526,18 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .mbox .hcard.teamcard:hover,.mbox .hcard.teamcard:focus-visible{
   background:repeating-linear-gradient(112deg,rgba(255,255,255,.04) 0 1px,rgba(0,0,0,0) 1px 4px),
              repeating-linear-gradient(68deg,rgba(0,0,0,.12) 0 1px,rgba(0,0,0,0) 1px 5px),
-             linear-gradient(158deg,var(--tp) 0%,var(--tp) 40%,var(--tp2) 100%);
+             var(--tp);
   border-color:var(--ts);
   box-shadow:0 0 0 1px var(--ts),0 14px 32px rgba(0,0,0,.55),0 0 26px var(--tglow)}
 .mbox .teamcard:hover .hv,.mbox .teamcard:focus-visible .hv{color:var(--tname)}
 .mbox .teamcard:hover .ht,.mbox .teamcard:hover .hs,.mbox .teamcard:hover .hgo,.mbox .teamcard:hover .tm-hand b,
-.mbox .teamcard:focus-visible .ht,.mbox .teamcard:focus-visible .hs,.mbox .teamcard:focus-visible .hgo{color:var(--tink)}
+.mbox .teamcard:focus-visible .ht,.mbox .teamcard:focus-visible .hs,.mbox .teamcard:focus-visible .hgo,.mbox .teamcard:focus-visible .tm-hand b{color:var(--tname)}
+.mbox .teamcard:hover .tgrade,.mbox .teamcard:focus-visible .tgrade{background:transparent;color:var(--tname);border-color:var(--tname)}
+.mbox .teamcard:hover .tgrade.g-ap,.mbox .teamcard:focus-visible .tgrade.g-ap{background:var(--tname);color:var(--tp)}
 .mbox .teamcard:hover .hs,.mbox .teamcard:focus-visible .hs{opacity:.88}
-.mbox .teamcard:hover .tcrest .cr-out,.mbox .teamcard:focus-visible .tcrest .cr-out{fill:var(--ts)}
-.mbox .teamcard:hover .tcrest .cr-in,.mbox .teamcard:focus-visible .tcrest .cr-in{fill:var(--tp2)}
-.mbox .teamcard:hover .tcrest text,.mbox .teamcard:focus-visible .tcrest text{fill:var(--tcrt)}
+.mbox .teamcard:hover .tcrest .cr-out,.mbox .teamcard:focus-visible .tcrest .cr-out{fill:var(--tname)}
+.mbox .teamcard:hover .tcrest .cr-in,.mbox .teamcard:focus-visible .tcrest .cr-in{fill:var(--tp)}
+.mbox .teamcard:hover .tcrest text,.mbox .teamcard:focus-visible .tcrest text{fill:var(--tname)}
 .tm-head{display:flex;align-items:center;gap:16px}
 .tgrade{flex:none;align-self:flex-start;margin-left:auto;font-family:'Teko',sans-serif;font-size:20px;font-weight:700;line-height:1;letter-spacing:.02em;padding:3px 7px 1px;border-radius:2px;border:1px solid transparent;min-width:30px;text-align:center}
 .tgrade.g-ap{background:var(--gold);color:#17191e;border-color:var(--gold)}
@@ -658,6 +660,15 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .mhead .pcardbtn{margin-top:10px;font-size:10px;padding:6px 11px}
 /* results filter */
 .logfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 14px}
+.logfilter[hidden]{display:none}
+/* the funnel that opens and closes the results filters */
+.head-r{display:flex;align-items:flex-end;gap:14px}
+.lf-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;margin-bottom:-4px;background:transparent;border:1px solid var(--hair);border-radius:2px;color:var(--lilac-dim);cursor:pointer;transition:color .15s ease,border-color .15s ease,background .15s ease}
+.lf-toggle:hover,.lf-toggle:focus-visible{color:var(--gold);border-color:var(--gold);outline:none}
+.lf-toggle.on{color:#17191e;background:var(--gold);border-color:var(--gold)}
+.lf-toggle .lf-dot{display:none;position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px #17191e}
+.lf-toggle.has .lf-dot{display:block}
+.lf-toggle.on .lf-dot{display:none}
 .logfilter select,.cmp-side select{background:transparent;border:0;border-bottom:1px solid var(--hair);border-radius:0;color:var(--lilac);
   font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:8px 4px;cursor:pointer;transition:color .16s ease,border-color .16s ease}
 .logfilter select{flex:0 1 170px}
@@ -1228,10 +1239,16 @@ html.slate .fanc:hover,html.slate .fanc:focus-visible{background:linear-gradient
   <section id="resultsSection">
     <div class="head">
       <h2>Results</h2>
-      <span class="aside" id="logAside"></span>
+      <span class="head-r">
+        <span class="aside" id="logAside"></span>
+        <button class="lf-toggle" id="lfToggle" type="button" aria-expanded="false" aria-controls="logFilter" title="Filter results" aria-label="Filter results">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h18l-7 8.4v6.1l-4 2v-8.1L3 4.5z"/></svg>
+          <span class="lf-dot" aria-hidden="true"></span>
+        </button>
+      </span>
     </div>
     <div class="hairline"></div>
-    <div class="logfilter" id="logFilter"></div>
+    <div class="logfilter" id="logFilter" hidden></div>
     <div class="panel"><div class="logwrap" id="logWrap"><ul class="log" id="log"></ul></div></div>
   </section>
 
@@ -4383,6 +4400,17 @@ function renderLogFilter(){
   $("lfT").onchange = function(){ f.type = this.value; redo(); };
   each($("logFilter"), "[data-lfpitch]", function(b){ b.onclick = function(){ f.pitch = b.dataset.lfpitch; redo(); }; });
   if($("lfClear")) $("lfClear").onclick = function(){ S.logF = { p:"", q:"", pitch:"", type:"" }; redo(); };
+  // the filters stay folded away behind the funnel; a dot on it says some are on
+  var tg = $("lfToggle"), box = $("logFilter");
+  var show = function(){
+    box.hidden = !S.logFOpen;
+    tg.classList.toggle("on", !!S.logFOpen);
+    tg.classList.toggle("has", logFiltered());
+    tg.setAttribute("aria-expanded", S.logFOpen ? "true" : "false");
+    tg.title = (S.logFOpen ? "Hide filters" : "Filter results") + (logFiltered() ? " (filters on)" : "");
+  };
+  show();
+  tg.onclick = function(){ S.logFOpen = !S.logFOpen; show(); if(typeof sizeLogWindow === "function") sizeLogWindow(); };
 }
 
 function renderLog(){
