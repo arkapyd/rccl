@@ -1445,21 +1445,20 @@ const OLD_HANDLES = { "chrisp4two":"chrispfor2" };
 // its grade (INJURY_BY_GRADE): e.g. an A+ side checks every 2 to 5 matches (the
 // gap drawn afresh each time) and loses 1 to 4 of the XI it just fielded.
 // Who gets hurt is weighted by role (INJURY_ODDS): a bowler is 70 to a
-// batter's 45, the same for every grade. Each misses the team's next 1 to
-// INJURY_OUT matches. Nobody is injured more than INJURY_CAP times in any
+// batter's 45, the same for every grade (all-rounders count as bowlers). Each
+// injured player misses the team's next "out" matches, also set by grade. Nobody is injured more than INJURY_CAP times in any
 // INJURY_WINDOW matches they play for the same team (kept per team). A team
 // with no grade listed uses INJURY_DEFAULT. Draws are random but fixed:
 // everyone sees the same injuries.
 const INJURIES_FROM = "2026-12-15";
 const INJURY_BY_GRADE = {
-  "A+": { every:[2, 5], hurt:[1, 4] },   // every 2–5 matches, 1–4 players
-  "A":  { every:[3, 5], hurt:[1, 3] },
-  "A-": { every:[4, 5], hurt:[1, 2] },
-  "B+": { every:[5, 5], hurt:[1, 1] }    // one player, every 5 matches
+  "A+": { every:[2, 5], hurt:[1, 4], out:3 },   // every 2–5 matches, 1–4 players, out 3 matches
+  "A":  { every:[3, 5], hurt:[1, 3], out:2 },
+  "A-": { every:[4, 5], hurt:[1, 2], out:2 },
+  "B+": { every:[5, 5], hurt:[1, 1], out:1 }    // one player every 5 matches, out 1 match
 };
-const INJURY_DEFAULT = { every:[3, 3], hurt:[1, 2] };
-const INJURY_ODDS = { BOWL:0.70, AR:0.70, BAT:0.45, WK:0.45 };   // all-rounders bowl, so count as bowlers
-const INJURY_OUT = 3;
+const INJURY_DEFAULT = { every:[3, 3], hurt:[1, 2], out:2 };
+const INJURY_ODDS = { BOWL:0.70, AR:0.70, BAT:0.45, WK:0.45 };   // all-rounders count as bowlers
 const INJURY_CAP = 2, INJURY_WINDOW = 10;
 
 // Each player's in-game side, keyed by handle.
@@ -6671,7 +6670,7 @@ function injuryState(h, beforeKey){
       return { p:p, key: Math.pow(rnd(), 1 / w) };
     }).sort(function(a, b){ return b.key - a.key; }).map(function(x){ return x.p; });
     pool.slice(0, n).forEach(function(p){
-      var d = 1 + Math.floor(rnd() * INJURY_OUT);
+      var d = Math.max(1, rule.out || 1);
       st.injured[p] = { left:d, games:d, mk:m.key };
       (hurt[p] = hurt[p] || []).push(c);
       st.log.push({ p:p, mk:m.key, games:d });
