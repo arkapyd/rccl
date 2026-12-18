@@ -6899,7 +6899,7 @@ function teamsGrid(hs){
     var rec = g.length ? gw + "&ndash;" + (g.length - gw) + " as a team" : "No results recorded as the team yet";
     return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '" style="' + teamVars(h) + '">' +
       '<span class="tm-top">' + teamCrest(h) + '<span class="tm-id"><span class="hv tm-name">' + esc(t.name).replace(/([a-z])([A-Z])/g, "$1<wbr>$2") + '</span>' +
-        '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span>' + gradeTag(h) + '</span>' +
+        '<span class="ht">Manager: ' + esc(realName(h)) + '</span></span>' + gradeTag(h) + '</span>' +
       '<span class="hs">' + rec + (function(){ var k = Object.keys(injuryState(h).injured).length;
         return k ? ' &middot; <span class="injtag">' + k + ' injured</span>' : ''; })() + '</span>' +
       '<span class="hs tm-hand">' + (bat ? 'Top hand <b>' + esc(bat.name) + '</b> &middot; ' + bat.n + ' &times; 50+' + (bat.tons ? ', ' + bat.tons + ' &times; 100' : '')
@@ -6938,7 +6938,7 @@ function renderTeamModal(){
     '</span>' : '') + '</div>' +
     '<div class="mhead tm-head">' + teamCrest(h, true) +
       '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' + (t.grade ? ' ' + gradeTag(h) : '') +
-      '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
+      '<p class="mreal">Manager: ' + plink(h, "") + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
       (g.length ? '<div class="mrec"><b>' + gw + '&ndash;' + (g.length - gw) + '</b><span>as a team</span></div>' : '') + '</div>';
 
   html += '<div class="stats stats5">' +
