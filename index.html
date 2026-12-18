@@ -155,15 +155,27 @@ body{margin:0;
 .verdict.crowned .v-name{color:var(--gold)}
 .v-note{position:relative;font-size:15px;color:var(--lilac);max-width:58ch}
 .v-note b{color:var(--white);font-weight:700}
-/* from the scorer's box — a ruled strip of talking points under the verdict */
-.scorebox{margin-top:18px;padding:16px clamp(22px,4.5vw,40px) 14px;border-left:2px solid var(--gold)}
-.sb-head{font-size:10.5px;font-weight:800;letter-spacing:.28em;text-transform:uppercase;color:var(--bronze-lit);margin-bottom:8px}
+/* from the scorer's box — one talking point at a time, turning over on its own */
+.scorebox{margin-top:14px;padding:8px clamp(22px,4.5vw,40px);border-left:2px solid var(--gold)}
+.sb-row{display:flex;align-items:center;gap:16px;min-height:28px}
+.sb-head{flex:none;font-size:10px;font-weight:800;letter-spacing:.24em;text-transform:uppercase;color:var(--bronze-lit);white-space:nowrap}
+.sb-view{flex:1;min-width:0}
 .scorebox li i{font-style:italic;color:var(--white)}
 .scorebox ul{list-style:none;margin:0;padding:0}
-.scorebox li{font-size:13.5px;color:var(--lilac);line-height:1.5;padding:6px 0;border-top:1px dashed rgba(255,255,255,.07)}
-.scorebox li:first-child{border-top:0}
-.scorebox li > b:first-child{display:inline-block;min-width:9.5em;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
-@media (max-width:560px){ .scorebox li > b:first-child{display:block;min-width:0} }
+.scorebox li{display:none;font-size:13.5px;color:var(--lilac);line-height:1.5}
+.scorebox li.on{display:block;animation:sbIn .35s ease}
+@keyframes sbIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .scorebox li.on{animation:none} }
+.scorebox li > b:first-child{display:inline-block;min-width:8.5em;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.sb-ctrl{flex:none;display:flex;align-items:center;gap:2px}
+.sb-ctrl button{background:none;border:0;padding:0 7px 2px;font-size:19px;line-height:1;color:var(--lilac-dim);cursor:pointer}
+.sb-ctrl button:hover,.sb-ctrl button:focus-visible{color:var(--gold);outline:none}
+.sb-n{min-width:3.4em;text-align:center;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--lilac-dim)}
+@media (max-width:560px){
+  .sb-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+  .sb-view{grid-column:1 / -1;grid-row:2}
+  .scorebox li > b:first-child{min-width:0;margin-right:8px}
+}
 .dbline > span:not(.f50tag){margin-right:6px}
 .dbline .capi{font-style:italic;font-size:.82em;color:var(--lilac-dim)}
 .f50line .f50as{font-size:.9em;color:var(--lilac-dim)}
@@ -1838,11 +1850,35 @@ function renderScorebox(){
   (S.events || []).filter(function(e){ return inView[e.mk]; }).slice(-3).reverse().forEach(function(e){
     lines.push('<b>Milestone</b> ' + e.html + ' &middot; ' + fullMatchLink(e.mk));
   });
+  // one line at a time: it turns over every six seconds (not while hovered or
+  // focused, nor with reduced motion), and the arrows step through by hand
   box.hidden = false;
-  box.innerHTML = '<div class="sb-head">From the scorer&rsquo;s box</div><ul>' +
-    lines.map(function(l){ return '<li>' + l + '</li>'; }).join("") + '</ul>';
+  var at = Math.min(S.sbAt || 0, lines.length - 1);
+  box.innerHTML = '<div class="sb-row"><span class="sb-head">Scorer&rsquo;s box</span>' +
+    '<div class="sb-view" aria-live="polite"><ul>' + lines.map(function(l, i){ return '<li' + (i === at ? ' class="on"' : '') + '>' + l + '</li>'; }).join("") + '</ul></div>' +
+    (lines.length > 1 ? '<span class="sb-ctrl"><button type="button" data-sb="-1" aria-label="Previous">&lsaquo;</button>' +
+      '<span class="sb-n">' + (at + 1) + ' / ' + lines.length + '</span>' +
+      '<button type="button" data-sb="1" aria-label="Next">&rsaquo;</button></span>' : '') + '</div>';
   bindGoLinks(box);
+  var items = box.querySelectorAll(".sb-view li"), n = items.length;
+  var go = function(d){
+    S.sbAt = ((S.sbAt || 0) % n + d + n) % n;
+    items.forEach(function(li, i){ li.classList.toggle("on", i === S.sbAt); });
+    var c = box.querySelector(".sb-n"); if(c) c.textContent = (S.sbAt + 1) + " / " + n;
+  };
+  S.sbAt = at;
+  each(box, "[data-sb]", function(b){ b.onclick = function(){ go(+b.dataset.sb); restart(); }; });
+  var hold = false;
+  box.onmouseenter = box.onfocusin = function(){ hold = true; };
+  box.onmouseleave = box.onfocusout = function(){ hold = false; };
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var restart = function(){
+    if(box._sbT) clearInterval(box._sbT);
+    box._sbT = (n > 1 && !still) ? setInterval(function(){ if(!hold && !document.hidden) go(1); }, 6000) : null;
+  };
+  restart();
 }
+
 
 // "This day last cycle": the same day into the previous cycle (within two days).
 function throwback(c){
