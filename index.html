@@ -1510,7 +1510,7 @@ const TEAMS = {
     xi:[ ["Travis Head","BAT"], ["Matthew Wade","WK"], ["Tim Paine","WK"], ["Krunal Pandya","AR"],
          ["Peter Siddle","BOWL"], ["Suresh Raina","BAT"], ["Ambati Rayudu","BAT"], ["Vijay Shankar","AR"],
          ["Cameron White","BAT"], ["Mohammed Hafeez","AR"], ["Mujeeb ur Rahman","BOWL"] ],
-    bench:[ ["Mitchell McClenaghan","BOWL"], ["Noor Islam","BAT"], ["Joe Denly","BAT"], ["Anamul Haque","WK"],
+    bench:[ ["Mitchell McClenaghan","BOWL"], ["Naeem Islam","AR"], ["Joe Denly","BAT"], ["Anamul Haque","WK"],
             ["Ashton Agar","AR"], ["Nitish Rana","BAT"], ["Jaydev Unadkat","BOWL"], ["Khaleel Ahmed","BOWL"],
             ["Manish Pandey","BAT"], ["Ashton Turner","BAT"], ["Steve O'Keefe","BOWL"],
             ["Michael Klinger","BAT"], ["George Bailey","BAT"], ["Cameron Bancroft","BAT"],
@@ -1538,37 +1538,42 @@ const TEAMS = {
 // one list only. Anyone left out simply shows no batting tag.
 const BAT_STYLES = {
   Radical: [
-    "Aaron Finch", "Angelo Mathews", "Dinesh Karthik", "Dwayne Bravo", "James Neesham",
-    "James Vince", "Jean-Paul Duminy", "KL Rahul", "Mahmudullah", "Martin Guptill",
-    "Mitchell Santner", "Moeen Ali", "Mohammed Nabi", "Mohammed Shahzad", "Mushfiqur Rahim",
-    "Nicholas Pooran", "Quinton de Kock", "Ross Taylor", "Sam Billings", "Shai Hope",
-    "Shoaib Malik", "Shubman Gill", "Sikandar Raza", "Soumya Sarkar", "Suresh Raina", "Tom Latham",
-    "Travis Head", "Washington Sundar", "Yuvraj Singh"
+    "Aaron Finch", "Angelo Mathews", "Dinesh Karthik", "Dwayne Bravo", "George Bailey",
+    "Henry Nicholls", "James Neesham", "James Vince", "Jean-Paul Duminy", "Joe Denly", "KL Rahul",
+    "Mahmudullah", "Martin Guptill", "Mayank Agarwal", "Mitchell Santner", "Moeen Ali",
+    "Mohammed Nabi", "Mohammed Shahzad", "Mushfiqur Rahim", "Nicholas Pooran", "Nitish Rana",
+    "Quinton de Kock", "Ross Taylor", "Sam Billings", "Shai Hope", "Shoaib Malik", "Shubman Gill",
+    "Sikandar Raza", "Soumya Sarkar", "Suresh Raina", "Tom Latham", "Travis Head", "Vijay Shankar",
+    "Washington Sundar", "Yuvraj Singh"
   ],
   Balanced: [
-    "Aiden Markram", "Ambati Rayudu", "Anukul Roy", "Babar Azam", "Bhuvneshwar Kumar",
-    "Devdutt Padikkal", "Farhaan Behardien", "Imam ul Haq", "Kagiso Rabada", "Manish Pandey",
-    "Matthew Wade", "Mitchell Marsh", "Mohammed Hafeez", "Murali Vijay", "Patrick Cummins",
+    "Aiden Markram", "Ambati Rayudu", "Andile Phehlukwayo", "Anukul Roy", "Ashton Agar",
+    "Babar Azam", "Bhuvneshwar Kumar", "Cameron Boyce", "Devdutt Padikkal", "Farhaan Behardien",
+    "Imam ul Haq", "Kagiso Rabada", "Manish Pandey", "Matthew Wade", "Michael Klinger",
+    "Michael Neser", "Mitchell Marsh", "Mohammed Hafeez", "Murali Vijay", "Patrick Cummins",
     "Peter Handscomb", "Piyush Chawla", "Rahul Tewatia", "Ravichandran Ashwin", "Robin Uthappa",
-    "Shaun Marsh", "Shreyas Iyer", "Steve O'Keefe", "Tom Banton"
+    "Shaun Marsh", "Shreyas Iyer", "Steve O'Keefe", "Tim Paine", "Tom Banton"
   ],
   Brute: [
-    "Andre Russell", "Ben Cutting", "Carlos Brathwaite", "Chris Gayle", "Chris Lynn",
-    "Chris Morris", "Colin de Grandhomme", "Colin Munro", "Dan Christian", "David Willey",
-    "Evin Lewis", "Fabian Allen", "Fakhar Zaman", "Glenn Maxwell", "Hardik Pandya",
-    "Hardus Viljoen", "Jake Weatherald", "James Faulkner", "James Pattinson", "Jason Roy",
-    "Josh Hazlewood", "Kedar Jadhav", "Keemo Paul", "Kieron Pollard", "Krishnappa Gowtham",
-    "Krunal Pandya", "Liam Plunkett", "Lockie Ferguson", "Luke Ronchi", "Luke Wright",
-    "Marcus Stoinis", "Marlon Samuels", "Mohammed Shami", "Moises Henriques", "Morne Morkel",
-    "Nathan Coulter-Nile", "Prithvi Shaw", "Ravi Bopara", "Rilee Rossouw", "Rishabh Pant",
-    "Ryan ten Doeschate", "Simon Milenko", "Wahab Riaz", "Wanindu Hasaranga"
+    "Andre Russell", "Anton Devcich", "Ashton Turner", "Azhar Ali", "Ben Cutting", "Cameron White",
+    "Carlos Brathwaite", "Chris Gayle", "Chris Lynn", "Chris Morris", "Colin de Grandhomme",
+    "Colin Munro", "Dan Christian", "David Willey", "Evin Lewis", "Fabian Allen", "Fakhar Zaman",
+    "Glenn Maxwell", "Hardik Pandya", "Hardus Viljoen", "Jake Weatherald", "James Faulkner",
+    "James Pattinson", "Jason Roy", "Josh Hazlewood", "Kedar Jadhav", "Keemo Paul",
+    "Kieron Pollard", "Krishnappa Gowtham", "Krunal Pandya", "Liam Plunkett", "Lockie Ferguson",
+    "Luke Ronchi", "Luke Wright", "Marcus Stoinis", "Marlon Samuels", "Mitchell McClenaghan",
+    "Mohammed Shami", "Moises Henriques", "Morne Morkel", "Nathan Coulter-Nile", "Prithvi Shaw",
+    "Priyam Garg", "Ravi Bopara", "Rilee Rossouw", "Rishabh Pant", "Ryan ten Doeschate",
+    "Simon Milenko", "Varun Chakravarthy", "Wahab Riaz", "Wanindu Hasaranga"
   ],
   Defensive: [
-    "Adam Milne", "Ajinkya Rahane", "Anrich Nortje", "Ashley Nurse", "Billy Stanlake",
-    "Chris Woakes", "Hasan Ali", "Hashim Amla", "Imran Tahir", "Kuldeep Yadav", "Kyle Richardson",
-    "Lungi Ngidi", "Mark Wood", "Mohammed Amir", "Mohammed Siraj", "Mujeeb ur Rahman",
-    "Mustafizur Rahman", "Shadab Khan", "Sheldon Cottrell", "Thangarasu Natarajan",
-    "Wriddhiman Saha", "Yasir Shah", "Yuzvendra Chahal"
+    "Adam Milne", "Ajinkya Rahane", "Alex Carey", "Amit Mishra", "Anamul Haque", "Anrich Nortje",
+    "Arshdeep Singh", "Ashley Nurse", "Billy Stanlake", "Cameron Bancroft", "Chris Woakes",
+    "Hasan Ali", "Hashim Amla", "Imran Tahir", "Jackson Bird", "Jaydev Unadkat", "Khaleel Ahmed",
+    "Kuldeep Yadav", "Kyle Richardson", "Lungi Ngidi", "Mahipal Lomror", "Mark Wood",
+    "Mohammed Amir", "Mohammed Siraj", "Mujeeb ur Rahman", "Mustafizur Rahman", "Naeem Islam",
+    "Peter Siddle", "Shadab Khan", "Sheldon Cottrell", "Thangarasu Natarajan", "Wriddhiman Saha",
+    "Yasir Shah", "Yuzvendra Chahal"
   ]
 };
 
