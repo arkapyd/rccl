@@ -537,6 +537,15 @@ html.slate .mbox .hcard.teamcard:hover,html.slate .mbox .hcard.teamcard:focus-vi
 .mbox .teamcard:hover .tcrest .cr-in,.mbox .teamcard:focus-visible .tcrest .cr-in{fill:var(--tp2)}
 .mbox .teamcard:hover .tcrest text,.mbox .teamcard:focus-visible .tcrest text{fill:var(--tcrt)}
 .tm-head{display:flex;align-items:center;gap:16px}
+.tgrade{flex:none;align-self:flex-start;margin-left:auto;font-family:'Teko',sans-serif;font-size:20px;font-weight:700;line-height:1;letter-spacing:.02em;padding:3px 7px 1px;border-radius:2px;border:1px solid transparent;min-width:30px;text-align:center}
+.tgrade.g-ap{background:var(--gold);color:#17191e;border-color:var(--gold)}
+.tgrade.g-a{background:rgba(0,0,0,.28);color:var(--gold);border-color:var(--gold)}
+.tgrade.g-am{background:rgba(0,0,0,.28);color:var(--bronze-lit);border-color:var(--bronze-lit)}
+.tgrade.g-bp,.tgrade.g-b,.tgrade.g-bm{background:rgba(0,0,0,.28);color:var(--lilac);border-color:var(--lilac-dim)}
+.tgrade.g-c,.tgrade.g-cp,.tgrade.g-cm{background:rgba(0,0,0,.28);color:var(--lilac-dim);border-color:rgba(255,255,255,.15)}
+.tm-head h3 + .tgrade{display:inline-block;margin:6px 0 4px;font-size:22px}
+.teamcard{position:relative}
+.teamcard .tgrade{position:absolute;right:16px;bottom:14px;margin:0}
 .tm-head .mrec{margin-left:auto}
 .teamlink{font:inherit;color:var(--gold)}
 .allc{font-style:normal;color:var(--lilac-dim)}
@@ -1240,8 +1249,7 @@ html.slate .fanc:hover,html.slate .fanc:focus-visible{background:linear-gradient
       <li>Each cycle has a <b>win gate</b> (seven by default). Below it you appear on the table but are not in contention.</li>
       <li>At the close, the top four by PCW past the gate play a <b>2v2 final</b> &mdash; 1st and 4th against 2nd and 3rd. The final decides the title only and never moves the table. Short of four past the gate, the cycle goes uncrowned.</li>
       <li>A pair that <b>forfeits</b> loses and the other pair wins. Everything played up to the forfeit &mdash; runs, wickets, overs, 50s &mdash; still counts; the match just carries no margin.</li>
-      <li>If the game falls over mid-innings, the result stands on the <b>D/L par score</b>. The chase must <b>pass par outright</b> &mdash; short of it, however narrowly, is a loss.</li>
-      <li>If the game <b>crashes in the first innings</b>, the chase is cut to the overs it reached, to the nearest over (7.4 &rarr; 8, 16.1 &rarr; 16), and set a <b>D/L target</b> for those overs.</li>
+      <li>If the game falls over mid-innings, the result stands on the <b>D/L par score</b>. The chase must <b>pass par outright</b> &mdash; short of it, however narrowly, is a loss. If it <b>crashes in the first innings</b>, the chase is cut to the overs reached, to the nearest over (7.4 &rarr; 8, 16.1 &rarr; 16), and set a <b>D/L target</b> for those overs.</li>
     </ol>
     </div>
   </section>
@@ -1432,14 +1440,26 @@ const ROSTER = [
 // logged under a real name are translated too — that's built from ROSTER.)
 const OLD_HANDLES = { "chrisp4two":"chrispfor2" };
 
-// Injuries, for teams with a playing XI. From INJURIES_FROM on, after every
-// INJURY_EVERY matches a team plays, between INJURY_MIN and INJURY_MAX of the
-// XI it just fielded are injured, each missing the team's next 1 to INJURY_OUT
-// matches. Nobody is injured more than INJURY_CAP times in any INJURY_WINDOW
-// matches they play for the same team (a player's record is kept per team).
-// Draws are random but fixed: everyone sees the same injuries.
+// Injuries, for teams with a playing XI. From INJURIES_FROM on, a team has an
+// injury check every few matches it plays, how often and how many hurt set by
+// its grade (INJURY_BY_GRADE): e.g. an A+ side checks every 2 to 5 matches (the
+// gap drawn afresh each time) and loses 1 to 4 of the XI it just fielded.
+// Who gets hurt is weighted by role (INJURY_ODDS): a bowler is 70 to a
+// batter's 45, the same for every grade. Each misses the team's next 1 to
+// INJURY_OUT matches. Nobody is injured more than INJURY_CAP times in any
+// INJURY_WINDOW matches they play for the same team (kept per team). A team
+// with no grade listed uses INJURY_DEFAULT. Draws are random but fixed:
+// everyone sees the same injuries.
 const INJURIES_FROM = "2026-12-15";
-const INJURY_EVERY = 3, INJURY_MIN = 1, INJURY_MAX = 2, INJURY_OUT = 3;
+const INJURY_BY_GRADE = {
+  "A+": { every:[2, 5], hurt:[1, 4] },   // every 2–5 matches, 1–4 players
+  "A":  { every:[3, 5], hurt:[1, 3] },
+  "A-": { every:[4, 5], hurt:[1, 2] },
+  "B+": { every:[5, 5], hurt:[1, 1] }    // one player, every 5 matches
+};
+const INJURY_DEFAULT = { every:[3, 3], hurt:[1, 2] };
+const INJURY_ODDS = { BOWL:0.70, AR:0.70, BAT:0.45, WK:0.45 };   // all-rounders bowl, so count as bowlers
+const INJURY_OUT = 3;
 const INJURY_CAP = 2, INJURY_WINDOW = 10;
 
 // Each player's in-game side, keyed by handle.
@@ -1449,11 +1469,12 @@ const INJURY_CAP = 2, INJURY_WINDOW = 10;
 //   bench    everyone else in the squad, as [name, role]
 //            roles: "BAT" batter · "WK" wicketkeeper · "AR" all-rounder · "BOWL" bowler
 //   captain, keeper   names exactly as in the XI
+//   grade    the side's grade ("A+", "A", "A-", "B+", "B" …), shown on its card and page
 // Names are matched (ignoring case) to the "Played as" names logged with 50+
 // scores. A player with no entry here simply has no team shown.
 const TEAMS = {
   chrispfor2:     { name:"Prevengers",          colours:["#0B1F4D", "#2FD4F0"],               // navy, cyan
-    captain:"Patrick Cummins", keeper:"Tom Latham",
+    grade:"A+", captain:"Patrick Cummins", keeper:"Tom Latham",
     xi:[ ["Tom Latham","WK"], ["Aaron Finch","BAT"], ["Mitchell Marsh","AR"], ["Dwayne Bravo","AR"],
          ["Mohammed Nabi","AR"], ["Andre Russell","AR"], ["Kieron Pollard","AR"], ["Farhaan Behardien","AR"],
          ["Patrick Cummins","BOWL"], ["Shadab Khan","AR"], ["Imran Tahir","BOWL"] ],
@@ -1463,7 +1484,7 @@ const TEAMS = {
             ["James Faulkner","AR"], ["Sheldon Cottrell","BOWL"], ["Hasan Ali","BOWL"], ["Kedar Jadhav","AR"],
             ["Ross Taylor","BAT"], ["Travis Head","BAT"] ] },
   milneristan:    { name:"Wushang",             colours:["#F07A1A", "#111111"],               // orange, black
-    captain:"Chris Lynn", keeper:"Rishabh Pant",
+    grade:"A+", captain:"Chris Lynn", keeper:"Rishabh Pant",
     xi:[ ["Chris Lynn","BAT"], ["Colin Munro","BAT"], ["Chris Gayle","BAT"], ["Babar Azam","BAT"],
          ["Rishabh Pant","WK"], ["Shoaib Malik","AR"], ["Angelo Mathews","AR"], ["Chris Morris","AR"],
          ["Shadab Khan","AR"], ["Kagiso Rabada","BOWL"], ["Imran Tahir","BOWL"] ],
@@ -1473,7 +1494,7 @@ const TEAMS = {
             ["Lungi Ngidi","BOWL"], ["Morne Morkel","BOWL"], ["Mustafizur Rahman","BOWL"], ["Matthew Wade","WK"],
             ["Wahab Riaz","BOWL"], ["Josh Hazlewood","BOWL"], ["Ross Taylor","BAT"], ["Mitchell Santner","AR"] ] },
   zombdapro:      { name:"Gooner",              colours:["#C8102E", "#FFD400"],               // red, yellow
-    captain:"Jason Roy", keeper:"Dinesh Karthik",
+    grade:"A", captain:"Jason Roy", keeper:"Dinesh Karthik",
     xi:[ ["Martin Guptill","BAT"], ["Angelo Mathews","AR"], ["Mohammed Nabi","AR"], ["Travis Head","BAT"],
          ["Chris Gayle","BAT"], ["Jason Roy","BAT"], ["Dinesh Karthik","WK"], ["Ravichandran Ashwin","AR"],
          ["Kuldeep Yadav","BOWL"], ["Mujeeb ur Rahman","BOWL"], ["Mustafizur Rahman","BOWL"] ],
@@ -1482,7 +1503,7 @@ const TEAMS = {
             ["Prithvi Shaw","BAT"], ["Tom Latham","WK"], ["Aiden Markram","BAT"], ["Moeen Ali","AR"],
             ["Soumya Sarkar","BAT"], ["KL Rahul","WK"], ["Morne Morkel","BOWL"], ["Tom Banton","WK"] ] },
   loiteringmedic: { name:"KolkataKnightRiders", colours:["#3A1D6E", "#B18CFF"],               // purple, violet
-    captain:"Mohammed Nabi", keeper:"Quinton de Kock",
+    grade:"B+", captain:"Mohammed Nabi", keeper:"Quinton de Kock",
     xi:[ ["Mohammed Nabi","AR"], ["Shoaib Malik","AR"], ["Ross Taylor","BAT"], ["Luke Ronchi","WK"],
          ["Quinton de Kock","WK"], ["Angelo Mathews","AR"], ["Nathan Coulter-Nile","BOWL"], ["Shadab Khan","AR"],
          ["Lungi Ngidi","BOWL"], ["Luke Wright","AR"], ["Krishnappa Gowtham","AR"] ],
@@ -1496,7 +1517,7 @@ const TEAMS = {
             ["Wriddhiman Saha","WK"], ["Ajinkya Rahane","BAT"], ["Piyush Chawla","BOWL"],
             ["Peter Handscomb","WK"], ["Simon Milenko","AR"] ] },
   partialcost:    { name:"Daddy's Army",        colours:["#F5C518", "#111111"],               // yellow, black
-    captain:"KL Rahul", keeper:"KL Rahul",
+    grade:"A-", captain:"KL Rahul", keeper:"KL Rahul",
     xi:[ ["Jason Roy","BAT"], ["KL Rahul","WK"], ["Shreyas Iyer","BAT"], ["Glenn Maxwell","AR"],
          ["Fakhar Zaman","BAT"], ["Kedar Jadhav","AR"], ["Sikandar Raza","AR"], ["Ben Cutting","AR"],
          ["Colin Munro","BAT"], ["Hardus Viljoen","BOWL"], ["Anrich Nortje","BOWL"] ],
@@ -1506,7 +1527,7 @@ const TEAMS = {
             ["Mohammed Siraj","BOWL"], ["Mohammed Hafeez","AR"], ["Hashim Amla","BAT"], ["Evin Lewis","BAT"],
             ["Suresh Raina","BAT"], ["Prithvi Shaw","BAT"], ["Imam ul Haq","BAT"], ["James Vince","BAT"] ] },
   northwestlease: { name:"Naughty",             colours:["#F5C518", "#111111"],               // yellow, black
-    captain:"Travis Head", keeper:"Matthew Wade",
+    grade:"B+", captain:"Travis Head", keeper:"Matthew Wade",
     xi:[ ["Travis Head","BAT"], ["Matthew Wade","WK"], ["Tim Paine","WK"], ["Krunal Pandya","AR"],
          ["Peter Siddle","BOWL"], ["Suresh Raina","BAT"], ["Ambati Rayudu","BAT"], ["Vijay Shankar","AR"],
          ["Cameron White","BAT"], ["Mohammed Hafeez","AR"], ["Mujeeb ur Rahman","BOWL"] ],
@@ -1520,7 +1541,7 @@ const TEAMS = {
             ["Mahipal Lomror","AR"], ["Arshdeep Singh","BOWL"], ["Henry Nicholls","BAT"], ["Azhar Ali","BAT"],
             ["Aiden Markram","BAT"] ] },
   ninjaadarsh:    { name:"Delhi Capitals",      colours:["#D21F2B", "#1F4FBF"],               // red, blue
-    captain:"Steve O'Keefe", keeper:"Matthew Wade",
+    grade:"A", captain:"Steve O'Keefe", keeper:"Matthew Wade",
     xi:[ ["Jason Roy","BAT"], ["Evin Lewis","BAT"], ["Matthew Wade","WK"], ["Marcus Stoinis","AR"],
          ["Angelo Mathews","AR"], ["Chris Morris","AR"], ["Shaun Marsh","BAT"], ["Steve O'Keefe","BOWL"],
          ["Krunal Pandya","AR"], ["Lungi Ngidi","BOWL"], ["Mujeeb ur Rahman","BOWL"] ],
@@ -6490,6 +6511,13 @@ function ratingsBody(){
    numbers are its owner's career numbers; its batters are the in-game names
    logged under "Played as" with each 50+ score. */
 function teamOf(h){ return h && TEAMS[h] ? TEAMS[h] : null; }
+// grade badge: "A+" → g-ap, "A" → g-a, "A-" → g-am, "B+" → g-bp …
+function gradeTag(h){
+  var t = teamOf(h), g = t && String(t.grade || "").trim().toUpperCase();
+  if(!g) return "";
+  var cls = "g-" + g.charAt(0).toLowerCase() + (/\+$/.test(g) ? "p" : /[-\u2212]$/.test(g) ? "m" : "");
+  return '<span class="tgrade ' + cls + '" title="Grade ' + esc(g) + '">' + esc(g.replace(/-$/, "\u2212")) + '</span>';
+}
 // A team's colours as CSS variables for its card. Text on the primary is white
 // or near-black, whichever reads better; the secondary is used for the name and
 // crest lettering only where it stands out enough against what's behind it.
@@ -6587,9 +6615,10 @@ function sideTeam(m, won){
 /* ───────── injuries ─────────
    Walks a team's matches in order. The XI each match used is the one recorded
    with it, or else the last one fielded (the TEAMS list to begin with). Counting
-   only matches from INJURIES_FROM: every INJURY_EVERY-th match, a fixed-random
-   draw (seeded by team and match, so it never changes) injures some of that
-   XI; each then misses the team's next few matches. beforeKey stops just
+   only matches from INJURIES_FROM: at each injury check (every few matches,
+   per the team's grade), a fixed-random draw (seeded by team and match, so it
+   never changes) injures some of that XI, bowlers more often than batters;
+   each then misses the team's next few matches. beforeKey stops just
    short of a match, to show the state going into it. */
 function seeded(str){
   var h = 1779033703 ^ str.length;
@@ -6601,8 +6630,21 @@ function seeded(str){
 }
 function xiNames(h){ var t = teamOf(h); return t ? (t.xi || []).map(function(e){ return Array.isArray(e) ? e[0] : e; }) : []; }
 function sideXI(m, won){ var x = won ? m.xw : m.xl; return x && x.length ? x : null; }
+// the injury rule for a team's grade: { every:[lo,hi], hurt:[lo,hi] }
+function injuryRule(h){
+  var t = teamOf(h), g = t && String(t.grade || "").trim().toUpperCase().replace(/\u2212/g, "-");
+  return (g && INJURY_BY_GRADE[g]) || INJURY_DEFAULT;
+}
+function injuryRoleOf(h){
+  var o = {}; teamSquad(h).forEach(function(x){ o[x.n] = x.role; }); return o;
+}
 function injuryState(h, beforeKey){
-  var st = { xi: xiNames(h), injured:{}, log:[], played:0, untilNext:INJURY_EVERY };
+  var rule = injuryRule(h), roles = injuryRoleOf(h);
+  var pickIn = function(lo, hi, rnd){ return lo + Math.floor(rnd() * (hi - lo + 1)); };
+  // the gap to each check is drawn from its own seed, so it never changes
+  var gapAfter = function(n){ return pickIn(rule.every[0], rule.every[1], seeded(h + "|gap|" + n)); };
+  var checks = 0, nextAt = gapAfter(0);
+  var st = { xi: xiNames(h), injured:{}, log:[], played:0, untilNext:nextAt, rule:rule };
   if(!st.xi.length) return st;
   var apps = {}, hurt = {};
   var games = teamGames(h);
@@ -6614,15 +6656,20 @@ function injuryState(h, beforeKey){
     var c = ++st.played;
     st.xi.forEach(function(p){ (apps[p] = apps[p] || []).push(c); });
     Object.keys(st.injured).forEach(function(p){ if(--st.injured[p].left <= 0) delete st.injured[p]; });
-    if(c % INJURY_EVERY) continue;
+    if(c !== nextAt) continue;
+    nextAt = c + gapAfter(++checks);
     var rnd = seeded(h + "|" + m.key);
-    var n = INJURY_MIN + Math.floor(rnd() * (INJURY_MAX - INJURY_MIN + 1));
+    var n = pickIn(rule.hurt[0], rule.hurt[1], rnd);
     var pool = st.xi.filter(function(p){
       if(st.injured[p]) return false;
       var mine = apps[p] || [], from = mine.length > INJURY_WINDOW ? mine[mine.length - INJURY_WINDOW] : 0;
       return (hurt[p] || []).filter(function(at){ return at >= from; }).length < INJURY_CAP;
     });
-    for(var k = pool.length - 1; k > 0; k--){ var j = Math.floor(rnd() * (k + 1)); var tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp; }
+    // weighted draw without replacement: bowlers (70) more likely than batters (45)
+    pool = pool.map(function(p){
+      var w = INJURY_ODDS[roles[p]] || INJURY_ODDS.BAT;
+      return { p:p, key: Math.pow(rnd(), 1 / w) };
+    }).sort(function(a, b){ return b.key - a.key; }).map(function(x){ return x.p; });
     pool.slice(0, n).forEach(function(p){
       var d = 1 + Math.floor(rnd() * INJURY_OUT);
       st.injured[p] = { left:d, games:d, mk:m.key };
@@ -6630,7 +6677,7 @@ function injuryState(h, beforeKey){
       st.log.push({ p:p, mk:m.key, games:d });
     });
   }
-  st.untilNext = INJURY_EVERY - (st.played % INJURY_EVERY);
+  st.untilNext = nextAt - st.played;
   return st;
 }
 function injuredWord(x){ return "out " + (x.left === 1 ? "next game" : "next " + x.left + " games"); }
@@ -6789,7 +6836,7 @@ function teamsGrid(hs){
     var rec = g.length ? gw + "&ndash;" + (g.length - gw) + " as a team" : "No results recorded as the team yet";
     return '<button class="hcard teamcard" type="button" data-team="' + esc(h) + '" style="' + teamVars(h) + '">' +
       '<span class="tm-top">' + teamCrest(h) + '<span class="tm-id"><span class="hv tm-name">' + esc(t.name).replace(/([a-z])([A-Z])/g, "$1<wbr>$2") + '</span>' +
-        '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span></span>' +
+        '<span class="ht">' + esc(realName(h)) + '&rsquo;s side</span></span>' + gradeTag(h) + '</span>' +
       '<span class="hs">' + rec + (function(){ var k = Object.keys(injuryState(h).injured).length;
         return k ? ' &middot; <span class="injtag">' + k + ' injured</span>' : ''; })() + '</span>' +
       '<span class="hs tm-hand">' + (bat ? 'Top hand <b>' + esc(bat.name) + '</b> &middot; ' + bat.n + ' &times; 50+' + (bat.tons ? ', ' + bat.tons + ' &times; 100' : '')
@@ -6827,7 +6874,7 @@ function renderTeamModal(){
       '<button type="button" class="cs-arrow" data-team="' + esc(next) + '" aria-label="Next team, ' + esc(teamOf(next).name) + '" title="' + esc(teamOf(next).name) + '">&rsaquo;</button>' +
     '</span>' : '') + '</div>' +
     '<div class="mhead tm-head">' + teamCrest(h, true) +
-      '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' +
+      '<div><h3 class="mhandle" id="mHandle">' + esc(t.name) + '</h3>' + (t.grade ? ' ' + gradeTag(h) : '') +
       '<p class="mreal">' + plink(h, "") + '&rsquo;s side' + (capOf(h) ? ' &middot; <span class="capno">RCCL cap ' + capOf(h) + '</span>' : '') + ' &middot; Career</p></div>' +
       (g.length ? '<div class="mrec"><b>' + gw + '&ndash;' + (g.length - gw) + '</b><span>as a team</span></div>' : '') + '</div>';
 
